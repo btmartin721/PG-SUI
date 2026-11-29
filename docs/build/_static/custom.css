@@ -1,0 +1,72 @@
+/* PG-SUI's 90s palette supplies accents. Body text uses dark ink on white. */
+:root {
+    --ink: #201b33;
+    --nav: #252137;
+    --plum: #482b70;
+    --link: #532a87;
+    --pink: #fe019a;
+    --cyan: #18e9ee;
+    --lime: #b0fd38;
+    --orange: #fa4224;
+    --violet: #811bf3;
+    --yellow: #fbf931;
+}
+
+.wy-nav-content { max-width: 66rem; color: var(--ink); }
+.wy-side-nav-search, .wy-nav-top { background: var(--plum); }
+.wy-nav-side { background: var(--nav); }
+.wy-menu-vertical header, .wy-menu-vertical p.caption { color: var(--cyan); }
+.wy-side-nav-search input[type="text"] { border-color: var(--cyan); }
+.rst-content h1 {
+    border-bottom: .22rem solid var(--violet);
+    padding-bottom: .45rem;
+    line-height: 1.18;
+}
+.rst-content h2 { margin-top: 1.7rem; }
+.rst-content a { color: var(--link); }
+.rst-content a:focus-visible, .wy-nav-side a:focus-visible {
+    outline: 3px solid var(--violet);
+    outline-offset: 2px;
+}
+.wy-nav-side a:focus-visible { outline-color: var(--yellow); }
+.rst-content p a, .rst-content li p a { text-decoration: underline; }
+.rst-content .headerlink, .rst-content .toctree-wrapper a { text-decoration: none; }
+.rst-content .note, .rst-content .tip, .rst-content .warning,
+.rst-content .important { background: #f7f5fc; }
+.rst-content .note .admonition-title { background: var(--plum); border-left: .35rem solid var(--cyan); }
+.rst-content .tip .admonition-title { background: #314731; border-left: .35rem solid var(--lime); }
+.rst-content .warning .admonition-title,
+.rst-content .important .admonition-title { background: #783048; border-left: .35rem solid var(--pink); }
+.rst-content table.docutils thead { background: #eeebf5; color: var(--ink); }
+.rst-content .wy-table-responsive table td,
+.rst-content .wy-table-responsive table th { white-space: normal; vertical-align: top; }
+.rst-content .wy-table-responsive td p { margin-bottom: 0; }
+.rst-content code.literal { color: #632e68; overflow-wrap: anywhere; }
+.rst-content .figure img { max-width: 100%; height: auto; }
+@media (max-width: 768px) {
+    .wy-nav-content { padding: 1.2rem; }
+    .rst-content .wy-table-responsive { overflow-x: auto; }
+    .rst-content .wy-table-responsive table { min-width: 30rem; }
+}
+
+.guide-navigation {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+.guide-navigation .toctree-wrapper {
+    padding: 1rem 1.25rem;
+    border: 1px solid #dcd7e5;
+    border-top: 4px solid var(--violet);
+    background: #faf9fc;
+}
+.guide-navigation .toctree-wrapper:nth-child(2) { border-top-color: var(--cyan); }
+.guide-navigation .toctree-wrapper:nth-child(3) { border-top-color: var(--pink); }
+.guide-navigation .toctree-wrapper:nth-child(4) { border-top-color: var(--lime); }
+.rst-content .guide-navigation p.caption { margin-top: 0; }
+.rst-content .guide-navigation ul { margin-bottom: 0; }
+@media (max-width: 480px) {
+    .rst-content img.align-right { max-width: 24%; }
+    .rst-content .wy-breadcrumbs-aside { display: none; }
+}

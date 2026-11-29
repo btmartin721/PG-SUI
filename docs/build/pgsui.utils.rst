@@ -10,7 +10,6 @@ pgsui.utils.misc module
 .. automodule:: pgsui.utils.misc
    :members:
    :undoc-members:
-   :no-index:
 
 pgsui.utils.plotting module
 ---------------------------

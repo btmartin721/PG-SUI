@@ -8,9 +8,9 @@ The deterministic imputers provide fast, interpretable baselines that mirror the
 **fit/transform** contract used across PG-SUI:
 
 - You **instantiate** with a `GenotypeData` and a **dataclass config** (or YAML path).
-- Call :py:meth:`fit()` with **no arguments** to set up evaluation using the
+- Call ``fit()`` with **no arguments** to set up evaluation using the
   same seeded TRAIN/VALIDATION/TEST split and simulated mask as the neural models.
-- Call :py:meth:`transform()` with **no arguments** to impute and write plots/metrics.
+- Call ``transform()`` with **no arguments** to impute and write plots/metrics.
 
 Both imputers operate on SNPio's 0/1/2 working encoding (with ``-1`` or ``-9`` as missing),
 and produce the same evaluation artifacts as the deep models (zygosity reports,
@@ -39,8 +39,8 @@ Shared behavior & outputs
 -------------------------
 
 - **Evaluation protocol:** the fraction in ``train.validation_split`` is held
-  out and divided equally between VALIDATION and TEST rows. All model families
-  use the same two seeded scikit-learn splits. On TEST rows, either a
+  out and divided equally between VALIDATION and TEST rows. The deterministic and neural models
+  share these two seeded splits by default. On TEST rows, either a
   simulated-missingness mask (``sim.simulate_missing=True``) or all originally
   observed cells (when disabled) are used for scoring.
 - **Mask provenance:** ``evaluation_mask_test.npz`` records the exact test-row
@@ -129,8 +129,8 @@ Minimal examples:
      dpi: 150
      show: false
 
-CLI usage (concept)
--------------------
+Command-line usage
+------------------
 
 These deterministic models follow the same CLI precedence model as the rest of PG-SUI
 (code defaults < preset < YAML < explicit flags < ``--set k=v``). Example:
@@ -144,7 +144,7 @@ These deterministic models follow the same CLI precedence model as the rest of P
      --models ImputeMostFrequent \
      --preset balanced \
      --config mostfrequent.yaml \
-     --set io.prefix=mf_cli \
+     --prefix mf_cli \
      --set algo.by_populations=true
 
    # REF-allele baseline
@@ -152,28 +152,17 @@ These deterministic models follow the same CLI precedence model as the rest of P
      --input data.vcf.gz \
      --models ImputeRefAllele \
      --preset fast \
-     --set io.prefix=ref_cli
+     --prefix ref_cli
 
-Even deterministic runs honour ``--sim-strategy``/``--sim-prop`` and
-``--disable-simulate-missing``; you can also set
-``sim.simulate_missing=False`` via YAML or ``--set`` for cross-family
-comparisons. ``split.test_indices`` remains an explicit test-row override.
+Use ``--sim-strategy`` and ``--sim-prop`` to configure the mask. To mask
+all observed test-row genotypes, set ``--set sim.simulate_missing=false``. ``split.test_indices`` remains an explicit test-row override.
 The older ``split.test_size`` field is retained for configuration-file
 compatibility but no longer controls canonical evaluation; use
 ``train.validation_split``.
 
-Configuration dataclasses
--------------------------
-
-.. autoclass:: pgsui.data_processing.containers.MostFrequentConfig
-   :members:
-   :show-inheritance:
-   :noindex:
-
-.. autoclass:: pgsui.data_processing.containers.RefAlleleConfig
-   :members:
-   :show-inheritance:
-   :noindex:
+For configuration defaults and presets, see :doc:`config`. The underlying
+classes are :class:`~pgsui.data_processing.containers.MostFrequentConfig` and
+:class:`~pgsui.data_processing.containers.RefAlleleConfig`.
 
 API reference
 -------------
@@ -185,7 +174,6 @@ ImputeMostFrequent
    :members:
    :undoc-members:
    :show-inheritance:
-   :noindex:
 
 ImputeRefAllele
 ^^^^^^^^^^^^^^^^
@@ -194,4 +182,3 @@ ImputeRefAllele
    :members:
    :undoc-members:
    :show-inheritance:
-   :noindex:

@@ -1,6 +1,8 @@
 pgsui.impute package
 ====================
 
+For deterministic classes and signatures, see :doc:`non_ml_imputers`.
+
 Subpackages
 -----------
 

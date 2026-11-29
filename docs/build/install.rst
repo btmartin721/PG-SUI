@@ -1,95 +1,87 @@
 Installation
 ============
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/version.svg
-    :target: https://anaconda.org/btmartin721/pg-sui
-    :alt: Conda version
+Use Python 3.12 in a fresh environment. The v1.8.7 release declares Python
+3.11 or newer, and its CI tests Python 3.11 and 3.12 on Ubuntu. Conda packages
+for this release are available for Linux x86-64 and Apple Silicon macOS.
+The desktop instructions below target macOS.
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/platforms.svg
-    :target: https://anaconda.org/btmartin721/pg-sui
-    :alt: Conda platforms
-
-Command-line installation (pip)
--------------------------------
-
-Install PG-SUI from PyPI inside a fresh virtual environment so dependencies stay isolated:
+Install with pip
+----------------
 
 .. code-block:: bash
 
-    python3 -m venv pg-sui-env
-    source pg-sui-env/bin/activate
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install "pg-sui==1.8.7"
+   pg-sui --version
+   pg-sui --help
 
-    pip install pg-sui
-
-    # sanity check
-    pg-sui --help
-
-PG-SUI pulls in SNPio and all required ML/plotting dependencies. The CLI works anywhere Python 3.11+ is available.
-
-Anaconda installation
-----------------------
-
-If you prefer using Anaconda/Miniconda, install PG-SUI from the btmartin721 channel:
+Install with Conda
+------------------
 
 .. code-block:: bash
 
-    conda create -n pgsui-env --strict-channel-priority --override-channels \
-        -c btmartin721 -c conda-forge -c bioconda \
-        python=3.12 pg-sui
-    conda activate pgsui-env
+   conda create -n pgsui --strict-channel-priority --override-channels \
+     -c btmartin721 -c conda-forge -c bioconda python=3.12 pg-sui=1.8.7
+   conda activate pgsui
+   pg-sui --version
 
-    # sanity check
-    pg-sui --help
-
-Docker installation
--------------------
-
-Pull the release image from Docker Hub and run the CLI without installing
-PG-SUI into the host Python environment:
+Run the release container
+-------------------------
 
 .. code-block:: bash
 
-    docker pull btmartin721/pg-sui:latest
-    docker run -it --rm btmartin721/pg-sui:latest pg-sui --help
+   docker run --rm btmartin721/pg-sui:1.8.7 pg-sui --version
+   docker run --rm -v "$PWD:/data" -w /data btmartin721/pg-sui:1.8.7 \
+     pg-sui --input cohort.vcf.gz --models ImputeMostFrequent --preset fast
 
-For reproducible workflows, replace ``latest`` with a release tag such as
-``1.8.2``.
+Place your input in the mounted directory. Output written there remains
+available on the host.
 
-MacOS GUI add-on (Electron)
----------------------------
+Dependencies
+------------
 
-If you have MacOS and want a point-and-click interface, install the optional Electron wrapper. It shells out to the same CLI under the hood, so presets, YAML configs, and overrides behave identically.
+.. list-table:: Selected requirements declared by v1.8.7
+   :header-rows: 1
+
+   * - Component
+     - Release requirement
+     - Role
+   * - `SNPio <https://snpio.readthedocs.io/>`__
+     - ≥1.7.4
+     - Genotype readers, encoding, export and reporting
+   * - `PyTorch <https://pytorch.org/>`__
+     - ≥2.12, <3
+     - Neural models on CPU or a supported accelerator
+   * - `scikit-learn <https://scikit-learn.org/>`__
+     - ≥1.4, <2
+     - Sample splits, PCA, metrics and experimental iterative imputation
+   * - `Optuna <https://optuna.org/>`__
+     - ≥4.6, <5
+     - Neural hyperparameter tuning
+   * - NumPy, pandas and SciPy
+     - ≥2.2, <3 (NumPy and pandas) · ≥1.13, <2 (SciPy)
+     - Arrays, labeled genotype tables and numerical routines
+   * - Matplotlib and seaborn
+     - ≥3.8, <4 and ≥0.13.2, <0.14, respectively
+     - Figures and evaluation plots
+
+The `release package metadata <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pyproject.toml>`__
+lists the full requirements. For a macOS desktop installation with Node.js
+and npm, see :doc:`gui`.
+
+Development environment
+-----------------------
 
 .. code-block:: bash
 
-    # install the Python package with GUI extras (FastAPI/uvicorn helper)
-    pip install "pg-sui[gui]"
+   git clone https://github.com/btmartin721/PG-SUI.git
+   cd PG-SUI
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e ".[dev]"
 
-    # one-time setup to fetch the Electron app dependencies
-    pgsui-gui-setup
-
-    # launch the desktop app
-    pgsui-gui
-
-Node.js (with npm) is required for the Electron app. The GUI respects the active Python environment, making it easy to reuse the same configs you run via ``pg-sui``.
-
-Development Installation
-------------------------
-
-If you want to contribute to PG-SUI, install it in development mode so changes are picked up immediately.
-
-.. code-block:: bash
-
-    git clone https://github.com/btmartin721/PG-SUI.git
-    cd PG-SUI
-
-    python3 -m venv pg-sui-env
-    source pg-sui-env/bin/activate
-
-    pip3 install -e ".[dev]"
-
-For GUI development, append ``[gui]`` to the editable install and rerun ``pgsui-gui-setup`` inside the repo.
-
-.. note::
-
-    If you are using a Jupyter notebook, you will need to restart the kernel after installing PG-SUI in development mode.
+Use a source checkout of tag ``v1.8.7`` to reproduce the released code.
+For new development, target Python 3.12+ and scikit-learn 1.6+. See
+:doc:`implement_new_models` for the test and documentation commands.

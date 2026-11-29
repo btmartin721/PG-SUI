@@ -582,7 +582,7 @@ class NLPCAExtraConfig:
 class NLPCAConfig:
     """Top-level configuration for ImputeUBP.
 
-    This configuration class encapsulates all settings required for the ImputeUBP model, including I/O, model architecture, training, hyperparameter tuning, plotting, and simulated-missing configuration.
+    This configuration class encapsulates all settings required for the ImputeNLPCA model, including I/O, model architecture, training, hyperparameter tuning, plotting, and simulated-missing configuration.
 
     Attributes:
         io (IOConfig): I/O configuration.

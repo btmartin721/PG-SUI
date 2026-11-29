@@ -10,6 +10,12 @@ Subpackages
    pgsui.impute.unsupervised.models
    pgsui.impute.unsupervised.imputers
 
+Shared training and evaluation
+------------------------------
+
+.. automodule:: pgsui.impute.unsupervised.base
+   :members: BaseNNImputer
+
 Submodules
 ----------
 

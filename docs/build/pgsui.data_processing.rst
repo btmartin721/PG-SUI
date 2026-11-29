@@ -16,7 +16,6 @@ pgsui.data\_processing.containers module
 
 .. automodule:: pgsui.data_processing.containers
    :members:
-   :no-index:
    :undoc-members:
 
 pgsui.data_processing.config module

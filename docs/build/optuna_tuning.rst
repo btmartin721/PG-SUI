@@ -1,93 +1,88 @@
-Optuna Hyperparameter Tuning
-============================
-
 .. _optuna_tuning:
 
-Overview
---------
+Tune and reuse neural model parameters
+======================================
 
-PG-SUI automates hyperparameter optimization with `Optuna <https://optuna.org/>`__. Tuning is available for the unsupervised neural network models (ImputeAutoencoder, ImputeVAE, ImputeUBP, ImputeNLPCA) and is also used by supervised tree models when enabled. Each model defines its own search space, while the Optuna framework handles sampling, pruning, and best-parameter persistence.
+All four neural imputers can run an Optuna search. Each trial fits a
+candidate configuration on training rows and scores predictions for masked
+genotypes with known truth on validation rows. After selection, PG-SUI fits
+the selected configuration and evaluates held-out test rows. The deterministic
+baselines and experimental supervised wrappers do not run this search.
 
-Workflow
---------
+Run a study
+-----------
 
-1. Enable tuning via ``tune.enabled`` or the CLI ``--tune`` flag.
-2. PG-SUI creates an Optuna study using a TPE sampler and Hyperband-based
-   pruning with patience to stop weak trials early.
-3. Each trial samples a model-specific set of hyperparameters, trains the
-   model, and evaluates a validation metric (or metrics) defined by
-   ``tune.metrics``.
-4. The selected trial parameters are persisted and then used for the final
-   full-data fit. A single-objective study uses Optuna's best trial. For a
-   multi-objective study, PG-SUI reproducibly selects the Pareto-optimal trial
-   with the best value for the first configured metric, using the lowest trial
-   number to break ties.
+.. code-block:: bash
 
-For unsupervised models, tuning uses the simulated-missing evaluation mask so
-trials are scored against known truth.
+   pg-sui --input example.phy --models ImputeVAE --preset fast --prefix tuned \
+     --seed 42 --device cpu --tune --tune-n-trials 50 --tune-metrics f1 --n-jobs 1
 
-Configuration controls
-----------------------
-
-Key fields in :class:`pgsui.data_processing.containers.TuneConfig`:
-
-- ``tune.enabled``: turn tuning on or off.
-- ``tune.metrics``: metric name or a list of metrics for multi-objective tuning
-  (for example, ``["f1", "mcc"]``).
-- ``tune.n_trials``: number of Optuna trials to run.
-- ``tune.epochs`` / ``tune.batch_size``: optional per-trial training limits
-  used by model-specific tuning loops (when supported).
-- ``tune.patience``: model-specific patience setting used during tuning (when supported).
-- ``tune.save_db`` / ``tune.resume``: persist and optionally resume an Optuna
-  SQLite database.
-
-Parallelism is controlled by ``io.n_jobs``. Use ``--n-jobs`` on the CLI or set
-``io.n_jobs`` in YAML to increase Optuna worker count.
-
-When one process owns one GPU, ``--n-jobs 1`` is normally the safest setting;
-parallelize independent dataset/model runs through the scheduler rather than
-placing concurrent training trials on the same accelerator.
-
-Artifacts and outputs
----------------------
-
-PG-SUI stores tuning artifacts under ``<prefix>_output/<Family>/optimize/``:
-
-- ``parameters/best_tuned_parameters.json``: Optuna-selected parameters.
-- ``plots/``: optional Optuna study visualizations.
-- ``study_database/``: SQLite databases when ``tune.save_db`` is enabled.
-
-After the final fit, the effective parameters are saved in
-``<prefix>_output/<Family>/parameters/best_parameters.json``.
-
-Examples
---------
-
-YAML configuration:
+A corresponding YAML overlay for multi-objective tuning is:
 
 .. code-block:: yaml
 
    tune:
      enabled: true
-     metrics: ["f1", "mcc"]
      n_trials: 50
+     metrics: [f1, mcc]
      save_db: true
-     resume: false
+   io:
+     n_jobs: 1
+     seed: 42
 
-CLI usage:
+Choose the objective before examining the test scores. For example, macro-F1
+weights each genotype class equally. The release accepts ``accuracy``, ``f1``,
+``precision``, ``recall``, ``pr_macro``, ``roc_auc``, ``average_precision``,
+``mcc`` and ``jaccard`` as configured objective names.
+
+What Optuna varies
+------------------
+
+Each wrapper defines its own search space. The shared choices include latent
+width, hidden-layer count and schedule, activation, dropout, learning rate,
+L1 penalty, class weighting and focal-loss controls. The VAE also searches
+the KL weight and its schedule. A named preset initializes a run and can be
+used with or without a search.
+
+PG-SUI uses a seeded TPE sampler and configures a patient Hyperband pruner.
+Single-objective trials can report intermediate values for pruning. For a single
+objective, the selected trial maximizes the validation metric. For multiple
+objectives, the selector takes the Pareto-optimal trial with the highest
+value of the first metric and uses the lowest trial number to break a tie.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 68
+
+   * - Setting
+     - Effect
+   * - ``tune.n_trials``, ``tune.metrics``
+     - Configure trial count and objective selection.
+   * - ``io.n_jobs``
+     - Number of concurrent trials. Use one for serial trials on a single accelerator.
+   * - ``tune.epochs``, ``tune.batch_size``, ``tune.patience``
+     - These fields are present in the schema. The released neural loops use the training epoch, batch size and early-stopping settings. Use ``train.max_epochs``, ``train.batch_size`` and ``train.early_stop_gen`` to change them.
+   * - ``tune.save_db``, ``tune.resume``
+     - Enable SQLite storage with ``save_db``. v1.8.7 generates a fresh UUID-based
+       database path on each invocation, so ``resume`` does not discover an earlier run's database.
+
+Artifacts and parameter reuse
+-----------------------------
+
+Under ``<prefix>_output/Unsupervised/``, look for:
+
+* ``optimize/<Model>/parameters/best_tuned_parameters.json`` for the selected settings.
+* ``optimize/<Model>/study_database/`` for the optional SQLite database and
+  ``optimize/<Model>/plots/`` for study plots when generated.
+* ``parameters/<Model>/best_parameters.json`` for the parameters saved after the fit.
 
 .. code-block:: bash
 
-   pg-sui \
-     --input cohort.vcf.gz \
-     --models ImputeNLPCA ImputeUBP \
-     --preset balanced \
-     --tune \
-     --tune-n-trials 50 \
-     --n-jobs 4
+   pg-sui --input example.phy --models ImputeVAE --prefix refit --preset fast \
+     --load-best-params --best-params-prefix tuned --seed 42 --device cpu
 
-Notes
------
-
-- ``--load-best-params`` disables tuning and uses the saved parameters from a
-  previous run. This keeps runs reproducible and avoids conflicting overrides.
+Supply the previous *prefix* (here ``tuned``). The CLI searches for each
+model's selected parameters, then its final parameter file. Loading parameters
+starts a new fit and forces tuning off. It does not restore model weights
+or continue an Optuna study. Match the original mask, input and seed for
+paired evaluation. See :doc:`config` for override precedence.

@@ -6,13 +6,13 @@ Population Genomic Supervised and Unsupervised Imputation.
 
 ## About PG-SUI
 
-PG-SUI is a Python 3 API that uses machine learning to impute missing values from population genomic SNP data. There are several supervised and unsupervised machine learning algorithms available to impute missing data, as well as some non-machine learning imputers that are useful.
+PG-SUI is a Python 3 API that uses machine learning to impute missing values from population genomic SNP data. The CLI and desktop offer four neural models and two deterministic baselines. Two experimental supervised wrappers are available through Python.
 
-Below is some general information and a basic tutorial. For more detailed information, see our [API Documentation](https://pg-sui.readthedocs.io/en/latest/).
+Start with the [imputation tutorial](https://pg-sui.readthedocs.io/en/latest/tutorial.html) or compare [validation results on 30 diploid datasets](https://pg-sui.readthedocs.io/en/latest/validation.html).
 
 ## How PG-SUI works
 
-PG-SUI fills missing SNP genotypes using unsupervised neural networks, supervised machine-learning models, or deterministic methods. Its neural models learn to reconstruct genotype calls using observed values as training targets. To evaluate an imputer, PG-SUI temporarily masks some observed genotypes, predicts them, and compares the predictions with their known values. After fitting, it fills the genotypes that were missing in the original input. Those calls have no known truth, so they are excluded from accuracy scores.
+PG-SUI fills missing SNP genotypes using unsupervised neural networks, experimental supervised models, or deterministic methods. Its neural models learn to reconstruct genotype calls using observed values as training targets. To evaluate an imputer, PG-SUI temporarily masks some observed genotypes, predicts them, and compares the predictions with their known values. After fitting, it fills the genotypes that were missing in the original input. Those calls have no known truth, so they are excluded from accuracy scores.
 
 The following schematic animation illustrates the variational autoencoder (VAE) genotype imputation workflow. Its predictions are illustrative, not measured results.
 
@@ -41,7 +41,7 @@ The animations below show the four neural imputation workflows.
 
 ![UBP workflow showing genotype input, staged decoder training, projection, and imputed output](./img/impute_ubp_workflow.gif)
 
-### Supervised Imputation Methods
+### Experimental supervised imputation methods
 
 Supervised methods use scikit-learn's `IterativeImputer`, which is based on multivariate imputation by chained equations (MICE) [3](#3). It predicts missing genotypes at each SNP site using other sites as features. Users can configure how many other SNP features are considered for each prediction. PG-SUI supports these classifiers:
 
@@ -104,18 +104,9 @@ docker pull btmartin721/pg-sui:latest
 docker run -it --rm btmartin721/pg-sui:latest pg-sui --help
 ```
 
-### Optional MacOS GUI
+### Desktop GUI for macOS
 
-PG-SUI ships an optional Electron GUI (Graphical User Interface) wrapper around the Python CLI. Currently for the GUI, only MacOS is supported.
-
-1. Install the Python-side extras (FastAPI/ uvicorn helper) if you want to serve from Python:
-   `pip install pg-sui[gui]`
-2. Install [Node.js](https://nodejs.org) and fetch the app dependencies:
-   `pgsui-gui-setup`
-3. Launch the graphical interface:
-   `pgsui-gui`
-
-The GUI shells out to the same CLI underneath, so presets, overrides, and YAML configs behave identically.
+The v1.8.7 PyPI wheel omits the Electron interface HTML. Install the tagged source in editable mode and run `pgsui-gui-setup` with Node.js and npm available. The desktop guide includes the commands and a table of GUI-to-CLI settings. [Desktop installation and usage](https://pg-sui.readthedocs.io/en/latest/gui.html)
 
 ## Input Data
 
@@ -128,7 +119,7 @@ from snpio import VCFReader
 # Read in VCF alignment.
 # SNPio also supports PHYLIP, STRUCTURE, and GENEPOP input file formats.
 data = VCFReader(
-    filename="pgsui/example_data/phylogen_subset14K.vcf.gz",
+    filename="pgsui/example_data/vcf_files/phylogen_subset14K.vcf.gz",
     popmapfile="pgsui/example_data/popmaps/phylogen_nomx.popmap", # optional
     force_popmap=True, # optional
 )
@@ -141,7 +132,7 @@ There are several supported algorithms PG-SUI uses to impute missing data. Each 
 You can import all the supported methods with the following:
 
 ``` python
-from pgsui import ImputeVAE, ImputeAutoencoder, ImputeRefAllele, ImputeMostFrequent, ImputeRandomForest, ImputeHistGradientBoosting
+from pgsui import ImputeVAE, ImputeAutoencoder, ImputeRefAllele, ImputeMostFrequent, MostFrequentConfig
 ```
 
 ### Unsupervised Imputers
@@ -161,23 +152,9 @@ ae_imputed = ae.transform()
 
 The ``*_imputed`` objects are NumPy arrays of IUPAC single-character codes that are compatible with SNPio's ``GenotypeData`` objects.
 
-### Supervised Imputers
+### Experimental supervised imputers
 
-Various supervised imputation options are supported, and these use the same API design.
-
-``` python
-# Supervised IterativeImputer classifiers
-
-# Random Forest
-rf = ImputeRandomForest(data)
-rf.fit()
-imputed_rf = rf.transform()
-
-# HistGradientBoosting
-hgb = ImputeHistGradientBoosting(data)
-hgb.fit()
-imputed_hgb = hgb.transform()
-```
+`ImputeRandomForest` and `ImputeHistGradientBoosting` wrap scikit-learn’s iterative imputer. In v1.8.7, the stock supervised configuration lacks the ploidy field required by `fit()`. See the [experimental Python API guide](https://pg-sui.readthedocs.io/en/latest/supervised_imputers.html).
 
 ### Non-machine learning methods
 
@@ -185,12 +162,14 @@ The following deterministic methods are supported. ``ImputeMostFrequent`` suppor
 
 ``` python
 # Per-population, per-locus mode
-pop_mode = ImputeMostFrequent(data, by_populations=True)
+cfg = MostFrequentConfig.from_preset("fast")
+cfg.algo.by_populations = True
+pop_mode = ImputeMostFrequent(data, config=cfg)
 pop_mode.fit()
 imputed_pop_mode = pop_mode.transform()
 
 # Per-locus mode
-mode = ImputeMostFrequent(data, by_populations=False)
+mode = ImputeMostFrequent(data, config=MostFrequentConfig.from_preset("fast"))
 mode.fit()
 imputed_mode = mode.transform()
 ```
@@ -209,7 +188,7 @@ Run the PG-SUI CLI with ``pg-sui`` (installed alongside the library). The CLI fo
 
 ``code defaults  <  preset (--preset)  <  YAML (--config)  <  explicit CLI flags  <  --set key=value``.
 
-Recent releases add explicit switches for the simulated-missingness workflow shared by the neural and supervised models:
+Recent releases add explicit switches for the simulated-missingness workflow shared by the neural and deterministic models:
 
 + ``--sim-strategy`` selects one of ``random``, ``random_weighted``, ``random_weighted_inv``, ``nonrandom``, ``nonrandom_weighted``.
 + ``--sim-prop`` sets the proportion of observed calls to temporarily mask when building the evaluation set.

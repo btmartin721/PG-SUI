@@ -1,122 +1,74 @@
-PG-SUI Desktop GUI
-==================
+Desktop guide for macOS
+=======================
 
-PG-SUI ships with a MacOS desktop app that wraps the ``pg-sui`` CLI. Every control in the GUI maps directly to a CLI flag, so presets, YAML configs, and ``--set`` overrides behave the same way you would expect on the command line.
+The Electron app collects settings and launches the same CLI as the terminal.
+It exposes the four neural models and two deterministic baselines in
+:doc:`imputer_methods`. The experimental supervised models are Python-only.
 
-Install & launch
-----------------
+Install the tagged desktop source
+---------------------------------
 
-.. note::
+Install `Node.js and npm <https://nodejs.org/>`__, then run:
 
-   The GUI is currently MacOS-only. Linux users should run PG-SUI via the CLI.
+.. code-block:: bash
 
-.. tip::
+   git clone --branch v1.8.7 --depth 1 https://github.com/btmartin721/PG-SUI.git
+   cd PG-SUI
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e ".[gui]"
+   pgsui-gui-setup
+   pgsui-gui
 
-   Install PG-SUI into a fresh virtual environment to keep dependencies isolated.
+.. important::
 
-1. Install the Python package with the GUI extras:
+   Use the editable checkout for the v1.8.7 desktop app. The PyPI wheel
+   omits the Electron interface page (``ui/index.html``). The source
+   checkout contains that page and the JavaScript that handles its controls.
 
-   .. code-block:: bash
+Run an analysis
+---------------
 
-      pip install "pg-sui[gui]"
+1. Choose a writable working directory and an input file. Relative output
+   paths are resolved from that directory. Optionally supply a population map.
+2. Select one or more models, a preset and a device. Choose **Dry run** to
+   check input loading. Clear it for training.
+3. Enter any YAML path or final dot-key overrides. Select **Start**. The log
+   shows the launched command and progress. **Stop** terminates the process.
+4. Open the model's ``imputed`` and ``metrics`` folders beneath
+   ``<prefix>_output/<Family>/``. To interpret the reports, see :doc:`simulate`.
 
-2. Install `Node.js <https://nodejs.org>`__ so ``npm`` is available.
+How controls reach the CLI
+--------------------------
 
-3. Fetch the Electron dependencies (one-time setup):
-
-   .. code-block:: bash
-
-      pgsui-gui-setup
-
-4. Start the app:
-
-   .. code-block:: bash
-
-      pgsui-gui
-
-The GUI uses the active Python environment, so it runs against the same PG-SUI version and configuration you use on the CLI. The ``pgsui-gui-setup`` step only needs to be run once (or after updating PG-SUI) to refresh Electron dependencies.
-
-First run walkthrough
----------------------
-
-1. **Pick a working directory**
-   This is where outputs will be written (e.g., ``demo_output/``) and where logs are saved if you set a log file.
-
-2. **Provide input**
-   Choose the file format, point to your VCF/PHYLIP/STRUCTURE/GENEPOP file, and optionally add a popmap. Set a ``Prefix`` or keep the inferred filename.
-
-3. **Select models and presets**
-   Choose a preset (``fast``, ``balanced``, or ``thorough``) and select one or more models from the multi-select list. Enable tuning if you want Optuna-driven hyperparameter search and specify the number of trials.
-
-4. **Apply configs or overrides**
-   Supply a YAML config, dump the effective config to a file, or add one-per-line ``--set`` overrides (e.g., ``model.latent_dim=16``) for quick tweaks. Use include-pops, device, batch size, sim strategy, plot format, and other toggles as needed.
-
-5. **Run**
-   Click **Start** to launch. Logs stream live and show the exact CLI command that was executed. Use **Stop** to gracefully terminate a run.
-
-Outputs land in the same layout as the CLI: ``<prefix>_output/<Family>/plots/<Model>/`` and ``<prefix>_output/<Family>/metrics/<Model>/``, plus the ``MultiQC`` report.
-
-GUI to CLI Mapping
-------------------
-
-The table below details how specific GUI controls translate to command-line arguments.
-
-.. list-table:: Control Mapping
+.. list-table::
    :header-rows: 1
-   :widths: 25 35 40
+   :widths: 27 73
 
-   * - GUI Control
-     - CLI Flag
-     - Notes
-   * - **Format**
-     - ``--format``
-     - ``infer``, ``vcf``, ``phylip``, ``structure``, ``genepop``
-   * - **Input file**
-     - ``--input`` / ``--vcf``
-     - Falls back to ``--vcf`` if a VCF file is selected.
-   * - **Popmap**
-     - ``--popmap``
-     - Optional population map file.
-   * - **Force popmap**
-     - ``--force-popmap``
-     - Forces usage of popmap even if file headers differ.
-   * - **Preset**
-     - ``--preset``
-     - ``fast``, ``balanced``, ``thorough``.
-   * - **Models**
-     - ``--models``
-     - Multi-select allowed.
-   * - **YAML config**
-     - ``--config``
-     - Path to a YAML configuration file.
-   * - **Dump config**
-     - ``--dump-config``
-     - Writes effective configuration to a file.
-   * - **Include pops**
-     - ``--include-pops``
-     - Filter specific populations.
-   * - **Sim strategy**
-     - ``--sim-strategy``
-     - See :ref:`simulated_missingness`.
-   * - **Tune / Trials**
-     - ``--tune`` / ``--tune-n-trials``
-     - Enable Optuna and set trial count.
-   * - **Overrides**
-     - ``--set``
-     - One override per line in the GUI maps to repeated flags.
-   * - **Dry run**
-     - ``--dry-run``
-     - Validates inputs/config without training.
-   * - **Verbose**
-     - ``--verbose``
-     - Enables detailed logging.
-
-Troubleshooting & Tips
-----------------------
-
-- Run ``pgsui-gui-setup`` after updating the repository to refresh Electron dependencies.
-- If the GUI cannot find ``pgsui/cli.py``, ensure PG-SUI is installed in the current environment or set the ``PGSUI_CLI_DEFAULT`` environment variable to the absolute path of ``cli.py``.
+   * - Control
+     - CLI behavior
+   * - Input and populations
+     - Sends ``--input``, ``--format``, and optional ``--popmap``, ``--include-pops`` and ``--force-popmap``.
+   * - Models and preset
+     - Selected names follow ``--models``. The initial preset is ``fast``.
+   * - Batch size and masking
+     - Initially supplies ``--batch-size 64`` and ``--sim-strategy random``.
+       These flags take precedence over YAML. Tree-based strategies require the CLI
+       because the desktop form has no tree, Q-matrix or site-rate file controls.
+   * - Device, jobs and seed
+     - ``--device`` accepts ``cpu``, ``cuda`` or ``mps``. The desktop's
+       **auto** selection omits the flag. Jobs and seed map to ``--n-jobs`` and ``--seed``.
+   * - Tuning
+     - Enabling tuning supplies ``--tune`` and ``--tune-n-trials``.
+       Use a neural model. The form falls back to 50 trials if the count is blank.
+   * - YAML and overrides
+     - ``--config`` reads YAML. Each ``key=value`` line becomes a separate
+       ``--set``. ``--dump-config`` writes the resolved settings and exits.
+   * - Output and diagnostics
+     - Prefix, plot format, log file, verbose and dry run correspond to
+       ``--prefix``, ``--plot-format``, ``--log-file``, ``--verbose`` and ``--dry-run``.
 
 .. tip::
 
-   The log panel shows the exact command string executed. Copy this string to reproduce the run in a terminal for debugging or scripting.
+   To reproduce a desktop run in a terminal, use the logged command and
+   working directory. For CLI-only options, see :doc:`config`.

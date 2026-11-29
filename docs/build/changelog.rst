@@ -2,7 +2,7 @@
 Changelog
 ==========
 
-An overview of changes to **PG-SUI** by release. This file mirrors the GitHub Markdown changelog and reflects the refactor-era docs: dataclass-first configs, presets, unified scikit-learn framework-based ``fit()/transform()`` methods, CLI precedence, and updated deterministic/supervised docs.
+Release history for **PG-SUI**. See the `GitHub releases <https://github.com/btmartin721/PG-SUI/releases>`__ for tagged source and distribution files.
 
 v1.8.7 - 2026-09-29
 -------------------

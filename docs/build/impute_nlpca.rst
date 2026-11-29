@@ -13,8 +13,7 @@ autoencoders, there is no explicit encoder; the latent vectors are optimized
 directly by backpropagation.
 
 PG-SUI uses NLPCA as a decoder-only model with latent refinement during
-evaluation and inference. It is equivalent to the joint-optimization phase of
-UBP, without the decoder-only phase. Originally missing and simulated-missing
+evaluation and inference. Joint optimization starts immediately after the PCA warm start. Originally missing and simulated-missing
 genotypes stay masked throughout training.
 
 This schematic animation shows PCA initialization of sample embeddings,
@@ -71,7 +70,7 @@ the standard ``io``, ``model``, ``train``, ``tune``, ``plot``, and ``sim``
 sections. The ``nlpca`` block adds projection controls:
 
 - ``nlpca.projection_lr``: learning rate for latent projection.
-- ``nlpca.projection_epochs``: number of projection steps per evaluation.
+- ``nlpca.projection_epochs``: base projection step count. Final imputation uses five times this count.
 
 See :doc:`optuna_tuning` for how Optuna-driven tuning is applied to NLPCA.
 
@@ -91,3 +90,5 @@ Usage
    model = ImputeNLPCA(genotype_data=gdata, config=cfg)
    model.fit()
    genotypes_iupac = model.transform()
+
+See :doc:`about` for the original method citation.

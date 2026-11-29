@@ -12,8 +12,7 @@ latent space and reconstructs per-locus genotype logits. It uses masked focal
 cross-entropy to ignore missing entries and handle class imbalance.
 
 This schematic animation follows genotype calls through validation masking,
-the encoder, latent code, decoder, and imputed output. Its predictions are
-illustrative rather than measured results.
+the encoder, latent code, decoder, and imputed output. Its example calls illustrate the workflow.
 
 .. image:: ../../img/impute_autoencoder_workflow.gif
    :alt: Animated autoencoder workflow showing masked genotypes, encoder and decoder networks, and imputed calls.
@@ -32,7 +31,7 @@ decoder :math:`f_{\theta}`:
    \qquad
    \hat{x}_i = f_{\theta}(z_i)
 
-Training minimizes a masked focal cross-entropy loss over observed entries,
+Training minimizes focal cross-entropy on deliberately hidden training calls,
 with optional class weights and L1 regularization:
 
 .. math::
@@ -42,7 +41,7 @@ with optional class weights and L1 regularization:
    -w_{y_{ij}} (1 - p_{ij})^{\gamma} \log(p_{ij})
    + \lambda \lVert \theta \rVert_1
 
-where :math:`M` indexes non-missing entries, :math:`p_{ij}` is the probability
+where :math:`M` indexes simulated-missing training cells with known truth, :math:`p_{ij}` is the probability
 assigned to the true genotype class, and :math:`\gamma` is the focal-loss
 parameter.
 
@@ -51,8 +50,8 @@ Algorithm summary
 
 1. Encode genotypes to 0/1/2, simulate missingness once on the full matrix, and
    build masks for original and simulated missingness (reused across splits).
-2. Train the encoder-decoder network on observed entries using masked focal
-   loss with class weighting; optional gamma scheduling is supported.
+2. Give the encoder the corrupted training genotypes and compute reconstruction
+   loss against their known labels at the deliberately hidden cells.
 3. Optimize with AdamW and a warmup-to-cosine learning rate schedule, while
    monitoring validation loss for early stopping; metrics are scored on
    simulated-missing entries only.
@@ -90,7 +89,4 @@ Usage
    model.fit()
    genotypes_iupac = model.transform()
 
-References
-----------
-
-Hinton, G. E., & Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. *Science*, 313(5786), 504-507.
+See :doc:`about` for the original method citation.

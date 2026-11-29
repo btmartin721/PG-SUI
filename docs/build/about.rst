@@ -1,81 +1,71 @@
 About PG-SUI
 ============
 
-**PG-SUI**: Population Genomic Supervised & Unsupervised Imputation
+PG-SUI was developed for population genomic studies in which a reference
+panel, chromosome assignments, or a dense genetic map may be unavailable.
+The rows of the input matrix represent individuals and the columns represent
+loci. PG-SUI estimates missing calls from the observed genotypes. For a
+tree-based masking experiment, users also supply a sample phylogeny.
 
-PG-SUI Philosophy
------------------
+A missing call has no observed truth. :doc:`Simulated masking <simulate>`
+lets researchers measure recovery of known genotypes under a specified pattern
+of missingness. Compare a neural model with a simple :doc:`baseline
+<non_ml_imputers>` on the same held-out cells and inspect REF, HET and ALT
+recovery separately. The :doc:`validation study <validation>` illustrates
+how a change in masking pattern can change the ranking of models.
 
-PG-SUI is a Python 3 toolkit for imputing missing genotypes in population genomic SNP matrices using **deterministic**, **unsupervised**, and **supervised** approaches. PG-SUI integrates with `SNPio <https://snpio.readthedocs.io/en/latest/>`__ for I/O (file input/output) and encoding, emphasizes robust handling of class imbalance, and follows a logical design with easy-to-use configurations and presets, optional **YAML** configs, and a consistent **instantiate → fit() → transform()** workflow. Unsupervised deep models build on representation learning and generative modeling ideas (Hinton & Salakhutdinov, 2006; Kingma & Welling, 2013).
+Project information
+-------------------
 
-Key Design (at a glance)
-------------------------
+.. list-table::
+   :header-rows: 1
+   :widths: 26 74
 
-- **Typed configs**: each imputer uses a ``*Config`` dataclass (e.g., ``VAEConfig``) with presets (``fast``, ``balanced``, ``thorough``).
-- **Workflow**: pass a SNPio ``GenotypeData`` at construction → ``fit()`` → ``transform()`` (no arguments).
-- **Overrides**: presets ⇢ YAML (optional) ⇢ explicit overrides via dot-keys; CLI mirrors the same precedence.
-- **CLI overrides**: ``pg-sui`` exposes ``--sim-strategy``, ``--sim-prop``, and ``--disable-simulate-missing`` so you can globally control missing-data simulation per run without editing YAML (``--disable-simulate-missing`` is for supervised/deterministic runs; unsupervised models require simulated masking).
-- **Evaluation**: macro-F1 and macro-PR with zygosity-aware summaries to address genomic class imbalance.
-- **Plotting**: confusion matrices, PR curves, and imputation accuracy stratified by Minor Allele Frequency (MAF) bins.
-- **Hyperparameter tuning**: built-in support for automated hyperparameter optimization with flexible search spaces (see :doc:`optuna_tuning`).
-- **Reproducibility**: random seeds for data splits, model initialization, and training procedures.
-- **Extensibility**: base classes for unsupervised and supervised imputers make it easy to implement new models.
-- **Documentation**: detailed usage instructions, API references, and developer guides.
+   * - Resource
+     - Details
+   * - Software
+     - `PG-SUI v1.8.7 <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.7>`__,
+       released 29 September 2026. This guide was reviewed on 29 November 2026.
+   * - Authors
+     - Bradley T. Martin (`GitHub <https://github.com/btmartin721>`__,
+       `ORCID <https://orcid.org/0000-0002-3014-4692>`__) and Tyler K. Chafin
+       (`GitHub <https://github.com/tkchafin>`__,
+       `ORCID <https://orcid.org/0000-0001-8687-5905>`__).
+   * - License and support
+     - `GNU GPL v3 <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/LICENSE>`__,
+       `source code <https://github.com/btmartin721/PG-SUI>`__ and
+       `issue tracker <https://github.com/btmartin721/PG-SUI/issues>`__.
+   * - Distributions
+     - `PyPI <https://pypi.org/project/pg-sui/1.8.7/>`__,
+       `Conda <https://anaconda.org/btmartin721/pg-sui>`__ and
+       `Docker Hub <https://hub.docker.com/r/btmartin721/pg-sui>`__. See :doc:`install` for platforms.
+   * - Downloads
+     - As of 29 November 2026, the `Conda channel <https://api.anaconda.org/package/btmartin721/pg-sui>`__
+       reported 195 package downloads across versions.
+       `PyPI Stats <https://pypistats.org/packages/pg-sui>`__ reported 207 PyPI downloads
+       in the preceding month. The counters cover different distributions and time windows.
+   * - Documentation
+     - `Stable release <https://pg-sui.readthedocs.io/en/stable/>`__,
+       `latest guides <https://pg-sui.readthedocs.io/en/latest/>`__ and :doc:`changelog`.
 
-Unsupervised Imputation Methods
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Citing PG-SUI and the methods
+-----------------------------
 
-Unsupervised models in PG-SUI are purpose-built for genomic data:
+For a software citation, use **Martin, B. T. and Chafin, T. K. (2026).
+PG-SUI, version 1.8.7** and link the
+`archived release on GitHub <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.7>`__.
+Report the imputer, settings, mask strategy, seed and software versions used in
+your analysis. The following sources describe the underlying methods.
 
-- **Variational Autoencoder (VAE)** (Kingma & Welling, 2013) — latent probabilistic modeling with KL (Kullback-Leibler) regularization.
-- **Autoencoder** (Hinton & Salakhutdinov, 2006) — standard encoder-decoder reconstruction, without using a latent distribution.
-- **Non-linear PCA (NLPCA)** — decoder-only model that optimizes per-sample latent vectors directly.
-- **Unsupervised Backpropagation (UBP)** (Gashler et al., 2014) — decoder-only model with phased training and latent refinement.
-
-These models learn structure from observed entries and then infer true missing genotypes:
-
-1. **Train on observed values**: real missings are masked; simulated masking is required for unsupervised evaluation and training.
-2. **Predict true missings**: after training, the model predicts the masked cells to yield a complete matrix.
-
-Detailed Unsupervised Deep Learning Imputation
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-- **Autoencoder**: compresses loci into a low-dimensional embedding and reconstructs the 0/1/2 matrix through a decoder (Hinton & Salakhutdinov, 2006).
-- **VAE**: learns (i.e., encodes) a distribution over the latent space (mean/variance), sampling latents during training for a regularized decoder (Kingma & Welling, 2013).
-- **NLPCA**: optimizes a latent embedding for each sample directly, using a decoder-only network with projection-based evaluation.
-- **UBP**: trains a decoder-only network with per-sample latent vectors, using phased optimization and projection refinement.
-
-Supervised Imputation Methods
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Supervised baselines frame imputation as multiclass genotype prediction per locus using tree-based models:
-
-- **Random Forest** (``ImputeRandomForest``)
-- **Histogram-based Gradient Boosting** (``ImputeHistGradientBoosting``)
-
-These models learn from observed genotypes to predict missing states and can be tuned with the same Optuna-driven machinery as the unsupervised models. They provide strong, interpretable comparisons alongside the deep models.
-
-Deterministic (Non-ML) Methods
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Deterministic baselines are simple, quick baselines that impute missing genotypes without machine learning (ML):
-
-- **Per-population mode per SNP** (population-aware majority class per site; when a population map, or popmap, is available).
-- **Overall mode per SNP** (overall majority class per site).
-- **Reference-allele fill** (fills missing bases with REF genotype only).
-
-Why Choose PG-SUI?
-^^^^^^^^^^^^^^^^^^
-
-PG-SUI combines classical baselines with modern unsupervised and supervised learners tailored to population genomics. The API is **consistent**, **extensible**, and **reproducible** (typed configs, presets, seeds), with evaluation and plotting designed for **class-imbalanced** diploid/haploid data. Users can select quick deterministic baselines, interpretable supervised trees, or higher-capacity unsupervised neural models depending on data scale and goals.
-
-References
-----------
-
-Chawla, N. V., Bowyer, K. W., Hall, L. O., & Kegelmeyer, W. P. (2002). SMOTE: Synthetic Minority Over-sampling Technique. *Journal of Artificial Intelligence Research*, 16, 321-357.
-
-Hinton, G. E., & Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. *Science*, 313(5786), 504-507.
-
-Kingma, D. P., & Welling, M. (2013). Auto-Encoding Variational Bayes. *arXiv preprint* arXiv:1312.6114.
-
-Gashler, M. S., Smith, M. R., Morris, R., & Martinez, T. R. (2014). Missing Value Imputation with Unsupervised Backpropagation. *Computational Intelligence*, 32(2), 196-215.
+* **Autoencoder.** Hinton and Salakhutdinov (2006).
+  `Reducing the dimensionality of data with neural networks <https://doi.org/10.1126/science.1127647>`__.
+* **Variational autoencoder.** Kingma and Welling (2013).
+  `Auto-Encoding Variational Bayes <https://arxiv.org/abs/1312.6114>`__.
+* **Nonlinear PCA.** Scholz et al. (2005).
+  `Non-linear PCA: a missing data approach <https://doi.org/10.1093/bioinformatics/bti634>`__.
+* **Unsupervised backpropagation.** Gashler et al.
+  `Missing Value Imputation with Unsupervised Backpropagation <https://doi.org/10.1111/coin.12048>`__.
+* **Hyperparameter optimization.** Akiba et al. (2019).
+  `Optuna: A Next-generation Hyperparameter Optimization Framework <https://doi.org/10.1145/3292500.3330701>`__.
+* **Genotype I/O and encoding.** Martin et al. (2026).
+  `SNPio: a Python interface for population genomic data processing <https://doi.org/10.1186/s12859-026-06546-5>`__.

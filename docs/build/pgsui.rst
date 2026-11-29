@@ -1,5 +1,5 @@
-pg-sui package
-==============
+pgsui package
+=============
 
 Subpackages
 -----------

@@ -102,13 +102,13 @@ def ensure_vae_config(config: VAEConfig | dict | str | None) -> VAEConfig:
 class ImputeVAE(BaseNNImputer):
     """Variational Autoencoder (VAE) imputer for 0/1/2 genotypes.
 
-    Trains a feedforward autoencoder on a genotype matrix encoded as 0/1/2 with missing values represented by any negative integer. Missingness is simulated once on the full matrix, then train/val/test splits reuse those masks. It supports haploid and diploid data, focal-CE reconstruction loss (optional scheduling), and Optuna-based hyperparameter tuning. Output is returned as IUPAC strings via ``decode_012``.
+    Trains a variational autoencoder with focal reconstruction loss and KL regularization on a genotype matrix encoded as 0/1/2 with missing values represented by any negative integer. Missingness is simulated once on the full matrix, then train/val/test splits reuse those masks. It supports haploid and diploid data, focal-CE reconstruction loss (optional scheduling), and Optuna-based hyperparameter tuning. Output is returned as IUPAC strings via ``decode_012``.
 
     Notes:
         - Simulates missingness once on the full 0/1/2 matrix, then splits indices on clean ground truth.
         - Maintains clean targets and corrupted inputs per train/val/test, plus per-split masks.
         - Haploid harmonization happens after the single simulation (no re-simulation).
-        - Training/validation loss is computed only where targets are known (~orig_mask_*).
+        - Reconstruction loss uses deliberately masked cells with known targets in each split.
         - Evaluation is computed only on simulated-missing sites (sim_mask_*).
         - ``transform()`` fills only originally missing sites and hard-errors if decoding yields "N".
     """

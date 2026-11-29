@@ -118,7 +118,7 @@ class ImputeAutoencoder(BaseNNImputer):
         - Simulates missingness once on the full 0/1/2 matrix, then splits indices on clean ground truth.
         - Maintains clean targets and corrupted inputs per train/val/test, plus per-split masks.
         - Haploid harmonization happens after the single simulation (no re-simulation).
-        - Training/validation loss is computed only where targets are known (~orig_mask_*).
+        - Reconstruction loss uses deliberately masked cells with known targets in each split.
         - Evaluation is computed only on simulated-missing sites (sim_mask_*).
         - ``transform()`` fills only originally missing sites and hard-errors if decoding yields "N".
     """
@@ -1009,7 +1009,7 @@ class ImputeAutoencoder(BaseNNImputer):
             tuple[float, torch.nn.Module, dict[str, list[float]]]: Best loss, best model, and training history.
 
         Notes:
-            - Computes loss only where targets are known (~orig_mask_*).
+            - Computes reconstruction loss on simulated-missing cells with known targets.
             - Evaluates metrics only on simulated-missing sites (sim_mask_*).
         """
         if (

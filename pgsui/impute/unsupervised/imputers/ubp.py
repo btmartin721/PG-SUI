@@ -77,7 +77,7 @@ class ImputeUBP(BaseNNImputer):
 
         .. math::
 
-            J(V, W) = \\mathcal{L}_{Focal}(X_{obs}, \\hat{X}_{obs}) + \\lambda \\|W\\|_1
+            J(V, W) = \\mathcal{L}_{Focal}(X_{obs}, \\hat{X}_{obs}) + \\lambda (\\|W\\|_1 + \\mathbf{1}_{\\mathrm{phase}\\,3}\\|V\\|_1)
 
         Where:
             - :math:`V \\in \\mathbb{R}^{N \times K}` are the latent embeddings.
@@ -664,7 +664,7 @@ class ImputeUBP(BaseNNImputer):
         Unlike simple prediction, this method iteratively refines the embeddings :math:`V` for all samples to minimize the reconstruction error of the *observed* genotypes, given the fixed weights :math:`W` learned during `fit()`. Once the embeddings settle, the decoder generates the missing values.
 
         Returns:
-            np.ndarray: The fully imputed genotype matrix in 0/1/2 encoding.
+            np.ndarray: Decoded IUPAC genotypes of shape (n_samples, n_loci).
 
         Raises:
             NotFittedError: If the model has not been trained yet.

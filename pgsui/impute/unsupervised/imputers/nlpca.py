@@ -607,7 +607,7 @@ class ImputeNLPCA(BaseNNImputer):
     def transform(self) -> np.ndarray:
         """Impute missing values via final projection and decoding.
 
-        This method fills in all missing values (original + simulated) in the genotype matrix. It first refines the embeddings for all samples using the trained model, then predicts the missing genotypes, and finally decodes the imputed genotypes back to their original representation.
+        Refine embeddings against the original observed calls with the decoder fixed. Fill naturally missing cells and decode the completed matrix to IUPAC.
 
         Returns:
             np.ndarray: Imputed genotype matrix with missing values filled.

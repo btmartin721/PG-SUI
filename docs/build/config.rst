@@ -1,416 +1,151 @@
-Config Reference
-================
+Configuration reference
+=======================
 
-This page summarizes the configuration surface exposed through the ``containers.py`` dataclasses that back the CLI and Python APIs. Every block below lists defaults and the preset bundles applied by ``from_preset(...)`` helpers. Values are shown as declared in code; all options are ASCII-safe and can be overridden via YAML or dot-keys on the CLI.
+Select a model with ``--models``. For each selected model the CLI starts
+with its dataclass defaults, then applies these layers in order:
 
-Common Blocks (Unsupervised NN)
--------------------------------
+1. A named ``--preset fast``, ``balanced`` or ``thorough``.
+2. A partial YAML file supplied with ``--config``. The CLI ignores a
+   top-level ``preset`` key in YAML.
+3. Saved model parameters if ``--load-best-params`` is enabled.
+4. Explicit CLI flags.
+5. Repeated ``--set block.field=value`` overrides.
 
-The four deep imputer families (Autoencoder, VAE, NLPCA, UBP) share these structures.
+Loading saved parameters always turns tuning off. The CLI derives the run
+prefix from the input filename when ``--prefix`` is omitted. Use ``--prefix``
+to keep SNPio artifacts, model reports and the final export under a consistent name.
 
-.. list-table:: IOConfig
+Inspect or save the effective settings
+--------------------------------------
+
+Using the alignment from :doc:`tutorial`, save the following as ``vae.yaml``:
+
+.. code-block:: yaml
+
+   model:
+     latent_dim: 8
+   train:
+     validation_split: 0.2
+   sim:
+     sim_strategy: random
+     sim_prop: 0.2
+   plot:
+     show: false
+
+.. code-block:: bash
+
+   pg-sui --input example.phy --models ImputeVAE --preset fast \
+     --config vae.yaml --seed 42 --set model.latent_dim=12 --print-config
+
+   pg-sui --input example.phy --models ImputeVAE --preset fast \
+     --config vae.yaml --seed 42 --set model.latent_dim=12 --dump-config run.yaml
+
+Both commands load the input and exit before fitting. The second writes
+``run.ImputeVAE.yaml``. The model suffix is included even for one model.
+With multiple models, use YAML fields shared by all selected models or run
+them separately.
+
+CLI controls
+------------
+
+.. list-table::
    :header-rows: 1
+   :widths: 25 75
 
-   * - Field
-     - Default
-     - Description
-   * - ``prefix``
-     - ``"pgsui"``
-     - Run/output prefix used for directories and logging.
-   * - ``ploidy``
-     - ``2``
-     - Ploidy level (``1`` for haploid, ``2`` for diploid).
-   * - ``verbose`` / ``debug``
-     - ``False`` / ``False``
-     - Logging verbosity.
-   * - ``seed``
-     - ``None``
-     - RNG seed.
-   * - ``n_jobs``
-     - ``1``
-     - Parallel jobs for Optuna.
-   * - ``scoring_averaging``
-     - ``"macro"``
-     - Averaging mode for metrics (``macro``, ``micro``, ``weighted``).
+   * - Task
+     - Options and behavior
+   * - Input and scope
+     - ``--input`` (legacy alias ``--vcf``), ``--format``, ``--prefix`` and ``--models``.
+       ``--popmap``, ``--force-popmap`` and ``--include-pops`` control sample/population selection.
+       :doc:`tutorial` covers STRUCTURE-specific options.
+   * - Tree-based masking
+     - Supply ``--treefile``, ``--qmatrix`` and ``--siterates`` together.
+       ``--sim-strategy`` and ``--sim-prop`` set the mask design. See :doc:`simulate`.
+   * - Training and device
+     - ``--batch-size`` sets ``train.batch_size``. ``--device`` accepts ``cpu``,
+       ``cuda`` or ``mps``. The CLI translates ``cuda`` to the config spelling ``gpu``.
+       ``--seed`` accepts an integer, ``deterministic`` (42) or ``random``.
+   * - Tuning
+     - ``--tune``, ``--tune-n-trials``, ``--tune-metrics`` and ``--n-jobs`` control neural
+       optimization. ``--load-best-params`` and ``--best-params-prefix`` reuse fitted
+       settings. See :doc:`optuna_tuning`.
+   * - Figures and reporting
+     - ``--plot-format`` selects PDF, PNG, SVG or JPEG. ``--disable-plotting``
+       sets ``plot.show=false``. ``--disable-multiqc`` skips the combined report.
+       ``--multiqc-title``, ``--multiqc-output-dir`` and ``--multiqc-overwrite`` control that report.
+   * - Diagnostics
+     - ``--dry-run`` checks input loading and exits before model configs are built.
+       Use ``--print-config`` or ``--dump-config`` to inspect effective settings.
+       ``--verbose``, ``--debug`` and ``--log-file`` control logging.
+       ``--help`` lists the parser options and ``--version`` reports the installed version.
 
-.. list-table:: ModelConfig
-   :header-rows: 1
+Model settings
+--------------
 
-   * - Field
-     - Default
-     - Description
-   * - ``latent_init``
-     - ``"random"``
-     - Latent init (``"random"`` or ``"pca"``).
-   * - ``latent_dim``
-     - ``2``
-     - Latent width.
-   * - ``dropout_rate``
-     - ``0.2``
-     - Dropout applied to hidden layers.
-   * - ``num_hidden_layers``
-     - ``2``
-     - Count of hidden layers.
-   * - ``activation``
-     - ``"relu"``
-     - Hidden non-linearity (``relu``, ``elu``, ``selu``, ``leaky_relu``).
-   * - ``layer_scaling_factor``
-     - ``5.0``
-     - Scales hidden widths.
-   * - ``layer_schedule``
-     - ``"pyramid"``
-     - Width layout (``"pyramid"``, ``"linear"``).
+The tables below are built from the configuration classes used by this
+version. **Default** is a bare dataclass before a preset or CLI override.
+Values use YAML spelling. Python callers can instantiate a config or call,
+for example, ``VAEConfig.from_preset("fast")``.
 
-.. list-table:: TrainConfig
-   :header-rows: 1
+* **I/O and plots.** ``io.ploidy`` selects haploid or diploid encoding.
+  ``io.scoring_averaging`` accepts ``macro`` or ``weighted``.
+  ``plot.show`` controls interactive display and some optional plots.
+* **Neural architecture.** ``model.latent_dim`` sets embedding width. The hidden
+  layers use the selected activation, dropout, schedule and scaling factor.
+  NLPCA and UBP use a training-only PCA warm start in v1.8.7.
+* **Training.** ``train.validation_split`` is the *combined* validation/test
+  fraction for neural and deterministic methods. ``min_epochs`` and
+  ``early_stop_gen`` set the earliest stopping epoch and patience.
+  ``train.gamma`` focuses loss on difficult examples. The ``weights_*`` fields
+  set the strength, normalization, direction and cap of class weighting.
+* **Model-specific settings.** ``vae.kl_beta`` weights the latent KL penalty.
+  ``nlpca.projection_epochs`` and ``ubp.projection_epochs`` set the number of
+  latent refinement steps, with a separate ``projection_lr`` in each block.
+* **Deterministic settings.** ``algo.by_populations`` selects population-specific
+  modes and ``algo.default`` supplies the empty-locus fallback. ``split.test_indices``
+  can override the test rows. ``split.test_size`` is retained for compatibility.
+* **Simulation and tuning.** The neural implementations always simulate missing
+  calls. Deterministic models honor ``sim.simulate_missing``. Their shared schema
+  includes neural training/tuning fields for compatibility. Only the neural
+  models perform Optuna searches. The experimental supervised configs use a
+  separate simulation schema. See :doc:`supervised_imputers`.
 
-   * - Field
-     - Default
-     - Description
-   * - ``batch_size``
-     - ``64``
-     - Mini-batch size.
-   * - ``learning_rate``
-     - ``1e-3``
-     - Base LR.
-   * - ``l1_penalty``
-     - ``0.0``
-     - L1 regularization.
-   * - ``early_stop_gen``
-     - ``25``
-     - Early-stop patience (epochs).
-   * - ``min_epochs`` / ``max_epochs``
-     - ``100`` / ``2000``
-     - Epoch bounds.
-   * - ``validation_split``
-     - ``0.2``
-     - Holdout fraction.
-   * - ``weights_max_ratio``
-     - ``None``
-     - Cap on class-weight ratio.
-   * - ``weights_power``
-     - ``1.0``
-     - Power scaling for class weights.
-   * - ``weights_normalize``
-     - ``True``
-     - Whether to normalize weights.
-   * - ``weights_inverse``
-     - ``False``
-     - Whether to invert weights.
-   * - ``gamma``
-     - ``0.0``
-     - Focal-loss gamma.
-   * - ``gamma_schedule``
-     - ``False``
-     - Whether to anneal gamma during training.
-   * - ``device``
-     - ``"cpu"``
-     - ``"cpu"``, ``"gpu"``, or ``"mps"``.
+Autoencoder
+^^^^^^^^^^^
 
-.. list-table:: TuneConfig
-   :header-rows: 1
+.. pgsui-config:: AutoencoderConfig
 
-   * - Field
-     - Default
-     - Description
-   * - ``enabled``
-     - ``False``
-     - Turn on Optuna.
-   * - ``metrics``
-     - ``"f1"``
-     - Objective metric (or list of metrics) used for Optuna tuning (``f1``, ``accuracy``, ``pr_macro``, ``average_precision``, ``roc_auc``, ``precision``, ``recall``, ``mcc``, ``jaccard``).
-   * - ``n_trials``
-     - ``100``
-     - Number of trials.
-   * - ``resume`` / ``save_db``
-     - ``False`` / ``False``
-     - Reuse or persist Optuna DB.
-   * - ``epochs`` / ``batch_size``
-     - ``500`` / ``64``
-     - Per-trial training limits used by model-specific tuning loops (when supported).
-   * - ``patience``
-     - ``10``
-     - Model-specific patience setting used during tuning (when supported).
+Variational autoencoder
+^^^^^^^^^^^^^^^^^^^^^^^
 
-.. list-table:: PlotConfig
-   :header-rows: 1
+.. pgsui-config:: VAEConfig
 
-   * - Field
-     - Default
-     - Description
-   * - ``fmt``
-     - ``"pdf"``
-     - Output format.
-   * - ``dpi``
-     - ``300``
-     - Resolution.
-   * - ``fontsize``
-     - ``18``
-     - Base font size.
-   * - ``despine``
-     - ``True``
-     - Remove top/right spines.
-   * - ``show``
-     - ``True``
-     - Interactive display toggle.
+Nonlinear PCA
+^^^^^^^^^^^^^
 
-.. list-table:: SimConfig
-   :header-rows: 1
+.. pgsui-config:: NLPCAConfig
 
-   * - Field
-     - Default
-     - Description
-   * - ``simulate_missing``
-     - ``False``
-     - Whether to simulate missingness for eval (required for unsupervised models).
-   * - ``sim_strategy``
-     - ``"random"``
-     - ``random``, ``random_weighted``, ``random_weighted_inv``, ``nonrandom``, ``nonrandom_weighted``.
-   * - ``sim_prop``
-     - ``0.20``
-     - Proportion to mask.
-   * - ``sim_kwargs``
-     - ``None``
-     - Extra args forwarded to ``SimMissingTransformer``.
+Unsupervised backpropagation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Field-by-field notes
---------------------
+.. pgsui-config:: UBPConfig
 
-- **IOConfig**
-  - ``ploidy``: Set to ``1`` for haploids; controls class count and decoding.
-  - ``n_jobs``: Controls Optuna parallelism.
+Most frequent genotype
+^^^^^^^^^^^^^^^^^^^^^^
 
-- **ModelConfig**
-  - ``latent_dim``: Governs compression strength; higher values retain more signal at the cost of capacity/overfit.
-  - ``layer_schedule``: ``pyramid`` shrinks toward the bottleneck; ``linear`` walks widths linearly.
+.. pgsui-config:: MostFrequentConfig
 
-- **TrainConfig**
-  - ``weights_power``: Adjusts the aggression of class weighting (e.g., 0.5 for sqrt, 1.0 for standard inverse frequency).
-  - ``gamma``: Controls focal loss behavior. Use ``gamma_schedule=True`` to anneal it.
+Reference allele
+^^^^^^^^^^^^^^^^
 
-- **TuneConfig**
-  - ``metrics``: Provide a string for single-objective tuning or a list/tuple for multi-objective tuning.
+.. pgsui-config:: RefAlleleConfig
 
-- **SimConfig**
-  - ``sim_strategy``: ``nonrandom`` strategies require a tree parser.
+Experimental random forest (Python)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Unsupervised NN presets
------------------------
+.. pgsui-config:: RFConfig
 
-Each model exposes ``from_preset("fast" | "balanced" | "thorough")`` to seed a baseline, then allows overrides. The presets apply to Autoencoder, VAE, NLPCA, and UBP configs.
+Experimental histogram gradient boosting (Python)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-AutoencoderConfig
-~~~~~~~~~~~~~~~~~
-
-Preset baseline (all presets):
-- ``io``: ``verbose=False``, ``ploidy=2``.
-- ``train``: ``validation_split=0.20``, ``weights_max_ratio=None``, ``weights_power=1.0``, ``weights_normalize=True``, ``gamma=0.0``.
-- ``model``: ``activation="relu"``, ``layer_schedule="pyramid"``, ``layer_scaling_factor=2.0``.
-- ``sim``: ``simulate_missing=True``, ``sim_strategy="random"``, ``sim_prop=0.2``.
-- ``tune``: ``enabled=False``, ``n_trials=100``.
-
-Preset overrides:
-
-- **fast**
-  - ``model``: ``latent_dim=4``, ``num_hidden_layers=1``, ``dropout_rate=0.10``.
-  - ``train``: ``batch_size=128``, ``learning_rate=2e-3``, ``early_stop_gen=15``, ``max_epochs=200``.
-  - ``tune``: ``patience=15``.
-
-- **balanced**
-  - ``model``: ``latent_dim=8``, ``num_hidden_layers=2``, ``dropout_rate=0.20``.
-  - ``train``: ``batch_size=64``, ``learning_rate=1e-3``, ``early_stop_gen=25``, ``max_epochs=500``.
-  - ``tune``: ``patience=25``.
-
-- **thorough**
-  - ``model``: ``latent_dim=16``, ``num_hidden_layers=3``, ``dropout_rate=0.30``.
-  - ``train``: ``batch_size=64``, ``learning_rate=5e-4``, ``early_stop_gen=50``, ``max_epochs=1000``.
-  - ``tune``: ``patience=50``.
-
-VAEConfig + VAEExtraConfig
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Inherits structure from Autoencoder but adds `VAEExtraConfig`.
-
-.. list-table:: VAEExtraConfig
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``kl_beta``
-     - ``1.0``
-     - Final KL weight.
-   * - ``kl_beta_schedule``
-     - ``False``
-     - Whether to anneal KL beta.
-
-Preset overrides:
-
-- **fast**
-  - ``model``: ``latent_dim=4``, ``num_hidden_layers=2``, ``dropout_rate=0.10``.
-  - ``train``: ``batch_size=128``, ``learning_rate=2e-3``, ``early_stop_gen=15``, ``max_epochs=200``.
-  - ``vae``: ``kl_beta=0.5``.
-  - ``tune``: ``patience=15``.
-
-- **balanced**
-  - ``model``: ``latent_dim=8``, ``num_hidden_layers=4``, ``dropout_rate=0.20``.
-  - ``train``: ``batch_size=64``, ``learning_rate=1e-3``, ``early_stop_gen=25``, ``max_epochs=500``.
-  - ``vae``: ``kl_beta=1.0``.
-  - ``tune``: ``patience=25``.
-
-- **thorough**
-  - ``model``: ``latent_dim=16``, ``num_hidden_layers=8``, ``dropout_rate=0.30``.
-  - ``train``: ``batch_size=64``, ``learning_rate=5e-4``, ``early_stop_gen=50``, ``max_epochs=1000``.
-  - ``vae``: ``kl_beta=1.0``.
-  - ``tune``: ``patience=50``.
-
-NLPCAConfig + NLPCAExtraConfig
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Inherits structure from Autoencoder and adds projection controls for latent
-refinement.
-
-.. list-table:: NLPCAExtraConfig
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``projection_lr``
-     - ``0.05``
-     - Learning rate for projection refinement.
-   * - ``projection_epochs``
-     - ``100``
-     - Projection steps per evaluation or inference pass.
-
-Preset overrides mirror Autoencoder presets; NLPCA adds only projection
-controls.
-
-UBPConfig + UBPExtraConfig
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Inherits structure from Autoencoder and adds projection controls for latent
-refinement.
-
-.. list-table:: UBPExtraConfig
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``projection_lr``
-     - ``0.05``
-     - Learning rate for projection refinement.
-   * - ``projection_epochs``
-     - ``100``
-     - Projection steps per evaluation or inference pass.
-
-Preset overrides mirror Autoencoder presets; UBP adds only projection
-controls.
-
-Deterministic Imputers
-----------------------
-
-These configurations use simpler blocks and do not use Neural Network specific settings like `ModelConfig`.
-
-MostFrequentConfig / RefAlleleConfig
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Common Fields:
-- ``split.test_size``: Default ``0.2``.
-- ``sim.simulate_missing``: Default ``False`` (enabled in presets).
-- ``algo.missing``: Default ``-1``.
-
-**MostFrequentAlgoConfig Extra Fields:**
-- ``by_populations``: ``False``.
-- ``default``: ``0``.
-
-Supervised Wrappers (RF / HistGB)
----------------------------------
-
-Supervised models use distinct config classes ending in ``ConfigSupervised``.
-
-.. list-table:: IOConfigSupervised
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``prefix``
-     - ``"pgsui"``
-     - Run identity.
-   * - ``n_jobs``
-     - ``1``
-     - Parallel jobs.
-   * - ``seed``
-     - ``None``
-     - RNG seed.
-
-.. list-table:: TuningConfigSupervised
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``enabled``
-     - ``True``
-     - Master toggle.
-   * - ``metric``
-     - ``"pr_macro"``
-     - Tuning metric.
-   * - ``n_trials``
-     - ``100``
-     - Trial count.
-   * - ``n_jobs``
-     - ``8``
-     - Parallel jobs for tuning.
-   * - ``fast``
-     - ``True``
-     - Whether to use faster settings (subsampling etc.).
-
-.. list-table:: RFModelConfig
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``n_estimators``
-     - ``100``
-     - Forest size.
-   * - ``max_depth``
-     - ``None``
-     - Depth cap.
-   * - ``class_weight``
-     - ``"balanced"``
-     - Class weighting strategy.
-
-.. list-table:: HGBModelConfig
-   :header-rows: 1
-
-   * - Field
-     - Default
-     - Description
-   * - ``n_estimators``
-     - ``100``
-     - Boosting iterations.
-   * - ``learning_rate``
-     - ``0.1``
-     - Step size.
-   * - ``n_iter_no_change``
-     - ``10``
-     - Early stopping patience.
-
-Presets (Supervised)
-~~~~~~~~~~~~~~~~~~~~
-
-**RandomForest (RFConfig):**
-
-- **fast**: ``n_estimators=50``, ``max_iter=5``, ``tune.enabled=False``.
-- **balanced**: ``n_estimators=200``, ``max_iter=10``, ``tune.enabled=False``.
-- **thorough**: ``n_estimators=500``, ``max_depth=50``, ``max_iter=20``, ``tune.enabled=False``.
-
-**HistGradientBoosting (HGBConfig):**
-
-- **fast**: ``n_estimators=50``, ``learning_rate=0.2``, ``max_iter=5``.
-- **balanced**: ``n_estimators=150``, ``learning_rate=0.1``, ``max_iter=10``.
-- **thorough**: ``n_estimators=500``, ``learning_rate=0.05``, ``max_iter=20``, ``n_iter_no_change=20``.
+.. pgsui-config:: HGBConfig

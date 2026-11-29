@@ -45,7 +45,7 @@ The decoder predicts logits :math:`\hat{x}` and the total loss is:
    \mathcal{L}_{\text{recon}} + \beta \, D_{\text{KL}}(q(z \mid x)\,\|\,p(z))
 
 where :math:`\mathcal{L}_{\text{recon}}` is masked focal cross-entropy over
-observed entries, and :math:`\beta` is the KL weight.
+simulated-missing training calls with known labels, and :math:`\beta` is the KL weight.
 
 PG-SUI scales the reconstruction term by the average number of masked loci per
 sample to keep the KL term from dominating on large matrices, and can anneal
@@ -96,7 +96,4 @@ Usage
    model.fit()
    genotypes_iupac = model.transform()
 
-References
-----------
-
-Kingma, D. P., & Welling, M. (2013). Auto-Encoding Variational Bayes. *arXiv preprint* arXiv:1312.6114.
+See :doc:`about` for the original method citation.

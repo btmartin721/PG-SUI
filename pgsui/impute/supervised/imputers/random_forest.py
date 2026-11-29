@@ -62,7 +62,7 @@ def ensure_rf_config(config: RFConfig | Dict | str | None) -> RFConfig:
 
 
 class ImputeRandomForest(BaseImputer):
-    """Supervised RF imputer driven by :class:`RFConfig`."""
+    """Experimental supervised RF imputer driven by :class:`RFConfig`."""
 
     def __init__(
         self,
@@ -155,7 +155,7 @@ class ImputeRandomForest(BaseImputer):
             1) Encode to 0/1/2 with -9/-1 as missing.
             2) Split samples into train/test.
             3) Train IterativeImputer on train (convert missing -> NaN).
-            4) Evaluate on test **non-missing positions** (reconstruction metrics) and call your original plotting stack via _make_class_reports().
+            4) Score the deliberately masked test cells against their known genotypes.
 
         Returns:
             BaseImputer: self.

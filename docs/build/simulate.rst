@@ -1,142 +1,100 @@
-Simulated Missingness and Evaluation
-====================================
-
 .. _simulated_missingness:
-
 .. _simulate_missingness_eval:
 
-Overview
---------
+Simulated missingness and evaluation
+====================================
 
-PG-SUI evaluates imputers by masking a subset of observed genotypes and
-checking whether each model can recover those values. This is called
-"simulated missingness" and it is essential because true missing genotypes
-have no known ground truth. The same strategy can be applied across models
-so their evaluation masks are aligned.
+A genotype already missing in the input has no truth label. PG-SUI tests
+recovery by temporarily hiding observed calls, predicting them and comparing
+the predictions with the original labels. This distinction matters both when
+fitting models and when interpreting their reports.
 
-When simulated missingness is used
-----------------------------------
-
-- **Unsupervised models (VAE, Autoencoder, NLPCA, UBP):** Simulated masking is required for training and evaluation. The masked entries define the evaluation set; original missing values are never scored because the models are trained to reconstruct the input from a corrupted version of itself.
-- **Deterministic and supervised models (RF, HGB, Mode):** Simulated masking
-  is optional. If it is disabled, evaluation is performed on all originally
-  observed entries within the test split.
-
-Simulation process
+Masking strategies
 ------------------
 
-1. Start from the encoded genotype matrix (0/1/2 with negative values for missing).
-2. Build an "original missing" mask for any pre-existing missing entries.
-3. Use :class:`pgsui.data_processing.transformers.SimMissingTransformer` to select a subset of observed cells to mask based on ``sim_strategy`` and ``sim_prop``.
-4. Produce a masked matrix for model training/inference plus three boolean masks:
-
-    - ``original_missing_mask_``: missing in the input data.
-    - ``sim_missing_mask_``: simulated missing on observed cells.
-    - ``all_missing_mask_``: union of original and simulated missing.
-
-The simulated mask is always applied to observed cells only, so model
-performance is measured against known truth.
-
-Simulation strategies
----------------------
-
-- ``random``: uniform masking across eligible cells until the target
-  proportion is reached.
-- ``random_weighted``: probability proportional to genotype frequency in each
-  column (common genotypes are masked more often).
-- ``random_weighted_inv``: probability inversely proportional to genotype
-  frequency in each column (rare genotypes are masked more often).
-- ``nonrandom``: phylogenetically clustered masking based on a genotype tree.
-- ``nonrandom_weighted``: like ``nonrandom`` but clades are sampled in
-  proportion to branch length.
-
-The animation compares all five strategies on the same illustrative genotype
-matrix. Amber cells were observed before masking and retain known truth;
-teal cells were already missing and are never scored. The pictured selections
-are schematic rather than actual draws from the transformer. The CLI and YAML
-name for inverse-frequency weighting is ``random_weighted_inv``.
-
-.. image:: ../../img/simulated_missingness_strategies.gif
-   :alt: Animated comparison of random, frequency-weighted, inverse-frequency-weighted, clade-based, and branch-length-weighted simulated missingness.
-   :align: center
-
-``nonrandom`` and ``nonrandom_weighted`` require a tree parser; provide
-``--treefile``, ``--qmatrix``, and ``--siterates`` on the CLI.
-
-Simulation Strategy Summary Table
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. list-table:: Summary of missing data simulation strategies
+.. list-table:: How observed cells are selected
    :header-rows: 1
-   :widths: auto
+   :widths: 32 68
 
-   * - Strategy
-     - Selection logic
-     - Biologically mimics
-   * - Random
-     - Uniform coin flip per cell
-     - Random sequencing errors; read-depth fluctuations
-   * - Random weighted
-     - Probability proportional to genotype frequency (masks common)
-     - Reference bias; over-representation of common alleles
-   * - Random weighted inv
-     - Probability inversely proportional to genotype frequency (masks rare)
-     - Allelic dropout; minor-allele loss; ascertainment bias
-   * - Nonrandom
-     - Phylogenetically clustered masking
-     - Clade-specific dropout; sample batch effects
-   * - Nonrandom weighted
-     - Clustered masking weighted by branch length
-     - Divergence-linked dropout; lineage-specific failures
+   * - ``sim.sim_strategy``
+     - Selection rule
+   * - ``random``
+     - Sample eligible calls at random within each locus's allocation.
+   * - ``random_weighted``
+     - Give calls from common genotype classes at that locus higher selection weights.
+   * - ``random_weighted_inv``
+     - Give calls from rare genotype classes at that locus higher selection weights.
+   * - ``nonrandom``
+     - Sample tree nodes to mask groups of related individuals at a locus.
+   * - ``nonrandom_weighted``
+     - Weight node selection by branch length when sampling clades.
 
-Evaluation workflow
--------------------
+The transformer targets a rounded fraction of eligible observed calls,
+limited by the need to retain at least one observation at each nonempty
+locus. Weighting changes which calls are hidden. A clade mask creates
+dependence among missing calls in related samples. These designs are
+controlled experiments and do not identify the biological cause of a gap.
 
-PG-SUI evaluates models only on cells with known truth:
+.. figure:: ../../img/simulated_missingness_strategies.gif
+   :alt: Five schematic masks on the same matrix, with naturally missing and deliberately hidden calls marked separately.
 
-- **Unsupervised models:** the simulated mask defines the evaluation set. Metrics
-  are computed by comparing predictions to the pre-mask ground truth values.
-- **Deterministic and supervised models:** a train/test split is created. If
-  simulated masking is enabled, the simulated mask is restricted to the test
-  rows; if disabled, all observed test cells are scored.
+   The same matrix can present different prediction tasks as the location
+   of the hidden calls changes. Amber denotes known genotypes hidden for evaluation.
 
-Outputs include zygosity (REF/HET/ALT) and 10-class IUPAC reports, confusion
-matrices, PR curves, and summary metrics. These files are written under
-``{prefix}_output/<Family>/metrics/<Model>/`` with associated plots under the
-corresponding ``plots`` directory.
+Sample splits, loss and scoring
+-------------------------------
 
-Configuration and CLI controls
-------------------------------
+For the neural models and default deterministic evaluation split,
+``train.validation_split`` sets the combined holdout fraction. With 0.20,
+approximately 80% of samples go into training, 10% into validation and 10%
+into testing, subject to integer rounding. The full-matrix simulated mask
+is restricted to the appropriate rows. Use validation for parameter
+selection and test rows for the reported evaluation.
 
-YAML configuration (applies per model config):
+* **Autoencoder and VAE** receive corrupted inputs and learn to recover
+  deliberately hidden, originally observed labels on training rows.
+* **NLPCA and UBP** learn their decoder and sample embeddings using visible
+  training genotypes. Projection refines held-out sample embeddings against
+  their visible calls with the decoder frozen.
+* **Deterministic baselines** score simulated-missing calls on test rows
+  when ``sim.simulate_missing`` is true. When false, they mask and score
+  every originally observed call on those rows. Specify the same evaluation
+  settings when comparing with a neural model.
+* The :doc:`experimental supervised wrappers <supervised_imputers>` have
+  their own train/test split and masking implementation.
+
+The four neural models always simulate missingness in v1.8.7. For a
+deterministic model, use YAML or ``--set sim.simulate_missing=false``
+to select the all-observed test protocol.
+
+Configure and verify a mask
+---------------------------
 
 .. code-block:: yaml
 
-    sim:
-      simulate_missing: true
-      sim_strategy: random_weighted_inv
-      sim_prop: 0.30
-      sim_kwargs: {}
+   io:
+     seed: 42
+   sim:
+     simulate_missing: true
+     sim_strategy: random_weighted_inv
+     sim_prop: 0.30
 
-CLI overrides (apply to all selected models):
+On the CLI, use ``--seed 42 --sim-strategy random_weighted_inv --sim-prop 0.30``.
+For either tree strategy, supply matching IQ-TREE files together:
 
 .. code-block:: bash
 
-    pg-sui \
-      --input data.vcf.gz \
-      --sim-strategy random_weighted_inv \
-      --sim-prop 0.30
+   pg-sui --input cohort.phy --models ImputeVAE --preset fast --seed 42 \
+     --sim-strategy nonrandom_weighted --sim-prop 0.30 \
+     --treefile cohort.treefile --qmatrix cohort.iqtree --siterates cohort.rate
 
-Use ``--disable-simulate-missing`` to turn off simulated masking for
-supervised/deterministic runs. Unsupervised models require simulated
-masking and will error if it is disabled.
+Tree tip names must match the sample identifiers. Use ``io.seed`` or
+``--seed`` for neural models. Supplying a second ``seed`` inside
+``sim.sim_kwargs`` duplicates the constructor argument.
 
-Notes and best practices
-------------------------
+.. tip::
 
-- Keep ``sim_prop`` small enough to avoid removing too much signal; 0.1 to
-  0.3 is typical for evaluation.
-- Use the same strategy and proportion across models when comparing
-  performance.
-- For ``nonrandom`` strategies, ensure the tree inputs correspond to the
-  dataset you are imputing; mismatched trees can bias the mask placement.
+   For a paired comparison, check ``evaluation_mask_test.npz`` under each
+   model's metrics directory. Match sample/locus order, test indices and
+   masked coordinates. Counts alone cannot establish that two models were
+   evaluated on the same calls. See :doc:`validation` for a worked comparison.

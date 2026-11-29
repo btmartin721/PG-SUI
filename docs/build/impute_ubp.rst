@@ -38,14 +38,15 @@ Let :math:`X \in \mathbb{R}^{N \times L}` be the genotype matrix encoded as
    \hat{X}_i = f_W(v_i)
 
 Training minimizes a masked focal cross-entropy loss with optional class
-weights and L1 regularization on decoder weights:
+weights. During joint refinement the optional L1 penalty applies to the decoder
+and to the sample embeddings:
 
 .. math::
 
    \mathcal{L} =
    \frac{1}{|M|} \sum_{(i, j) \in M}
    -w_{y_{ij}} (1 - p_{ij})^{\gamma} \log(p_{ij})
-   + \lambda \lVert W \rVert_1
+   + \lambda (\lVert W \rVert_1 + \lVert V \rVert_1)
 
 where :math:`M` indexes observed entries, :math:`p_{ij}` is the probability
 assigned to the true genotype class, and :math:`\gamma` is the focal-loss
@@ -55,7 +56,8 @@ Training phases
 ---------------
 
 1. **Initialization (PCA warm start):** latent embeddings are initialized by
-   PCA on observed training genotypes.
+   PCA fitted only on training rows of the corrupted matrix. Training-locus
+   means fill gaps for this initialization.
 2. **Phase 2 (decoder refinement):** freeze the embeddings and optimize decoder
    weights to reconstruct genotypes.
 3. **Phase 3 (joint refinement):** jointly optimize embeddings and decoder
@@ -73,7 +75,7 @@ standard ``io``, ``model``, ``train``, ``tune``, ``plot``, and ``sim`` blocks.
 The ``ubp`` section adds projection controls:
 
 - ``ubp.projection_lr``: learning rate for latent projection.
-- ``ubp.projection_epochs``: number of projection steps per evaluation.
+- ``ubp.projection_epochs``: base projection step count. Final imputation uses five times this count.
 - ``train.gamma_schedule``: optionally anneal focal-loss gamma during training.
 
 See :doc:`optuna_tuning` for Optuna-driven tuning details.
@@ -95,7 +97,4 @@ Usage
    model.fit()
    genotypes_iupac = model.transform()
 
-References
-----------
-
-Gashler, M. S., Smith, M. R., Morris, R., & Martinez, T. R. (2014). Missing Value Imputation with Unsupervised Backpropagation. Computational Intelligence, 32(2), 196-215.
+See :doc:`about` for the original method citation.

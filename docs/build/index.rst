@@ -1,58 +1,61 @@
-.. PG-SUI documentation master file, created by
-   sphinx-quickstart on Fri Dec 10 22:23:59 2021.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+PG-SUI documentation
+====================
 
-Welcome to PG-SUI's documentation!
-==================================
+.. image:: ../../img/pgsui-logo-notfaded.png
+   :alt: PG-SUI logo
+   :align: right
+   :width: 128px
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/version.svg
-   :target: https://anaconda.org/btmartin721/pg-sui
-   :alt: Conda version
+**Population Genomic Supervised and Unsupervised Imputation** fills missing SNP
+genotypes using patterns across individuals and loci. It works with unphased
+genotype matrices through SNPio. The methods work directly from cohort genotypes, including loci
+without physical marker coordinates.
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/platforms.svg
-   :target: https://anaconda.org/btmartin721/pg-sui
-   :alt: Conda platforms
+.. rubric:: Start with your data
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/latest_release_date.svg
-   :target: https://anaconda.org/btmartin721/pg-sui
-   :alt: Latest release date
+:doc:`Install PG-SUI <install>`, then :doc:`run a first imputation <tutorial>` on the
+bundled alignment. To choose a method, compare :doc:`model architectures
+<imputer_methods>` and :doc:`held-out genotype recovery <validation>`.
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/downloads.svg
-   :target: https://anaconda.org/btmartin721/pg-sui
-   :alt: Number of Conda downloads
+.. container:: guide-navigation
 
-.. image:: https://anaconda.org/btmartin721/pg-sui/badges/license.svg
-   :target: https://anaconda.org/btmartin721/pg-sui
-   :alt: PG-SUI License
+   .. toctree::
+      :maxdepth: 1
+      :caption: Getting started
 
-.. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+      install
+      tutorial
+      gui
 
-   about
-   install
-   tutorial
-   simulate
-   config
-   gui
-   unsupervised_imputers
-   impute_autoencoder
-   impute_vae
-   impute_nlpca
-   impute_ubp
-   optuna_tuning
-   non_ml_imputers
-   supervised_imputers
-   imputer_methods
-   implement_new_models
-   modules
-   changelog
+   .. toctree::
+      :maxdepth: 1
+      :caption: Running an analysis
 
+      config
+      simulate
+      optuna_tuning
+      validation
 
-Indices and tables
-==================
+   .. toctree::
+      :maxdepth: 1
+      :caption: Imputation methods
 
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+      imputer_methods
+      unsupervised_imputers
+      impute_autoencoder
+      impute_vae
+      impute_nlpca
+      impute_ubp
+      non_ml_imputers
+      supervised_imputers
+
+   .. toctree::
+      :maxdepth: 1
+      :caption: Project and development
+
+      about
+      implement_new_models
+      modules
+      changelog
+
+:ref:`genindex` · :ref:`modindex` · :ref:`search`
