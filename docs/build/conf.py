@@ -13,7 +13,7 @@ author = "Bradley T. Martin and Tyler K. Chafin"
 copyright = "2021–2026, Bradley T. Martin and Tyler K. Chafin"
 
 # These guides document the published API, including on post-release docs commits.
-version = "1.8.7"
+version = "1.8.8"
 release = f"v{version}"
 
 extensions = [

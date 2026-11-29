@@ -63,7 +63,7 @@ selection and test rows for the reported evaluation.
 * The :doc:`experimental supervised wrappers <supervised_imputers>` have
   their own train/test split and masking implementation.
 
-The four neural models always simulate missingness in v1.8.7. For a
+The four neural models always simulate missingness in v1.8.8. For a
 deterministic model, use YAML or ``--set sim.simulate_missing=false``
 to select the all-observed test protocol.
 

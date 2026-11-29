@@ -91,4 +91,4 @@ input, use the Python API and a SNPio writer to export the returned calls.
   The :doc:`experimental supervised models <supervised_imputers>` are Python-only.
 
 See :doc:`config` to inspect the effective settings, :doc:`optuna_tuning` to
-search or reuse hyperparameters, and :doc:`gui` to run from the desktop.
+search or reuse hyperparameters, and :doc:`gui` for the status of the experimental desktop app.

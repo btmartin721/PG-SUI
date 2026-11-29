@@ -1,30 +1,31 @@
-Desktop guide for macOS
-=======================
+Experimental desktop GUI for macOS
+==================================
 
-The Electron app collects settings and launches the same CLI as the terminal.
+The desktop GUI is experimental. It collects settings and launches the same CLI
+as the terminal. The run log records the command so you can repeat an analysis.
 It exposes the four neural models and two deterministic baselines in
 :doc:`imputer_methods`. The experimental supervised models are Python-only.
 
-Install the tagged desktop source
----------------------------------
+.. important::
 
-Install `Node.js and npm <https://nodejs.org/>`__, then run:
+   The v1.8.8 source tag and Python distributions omit the Electron
+   interface page, ``pgsui/electron/app/ui/index.html``. To run a released
+   analysis, use the :doc:`CLI tutorial <tutorial>`. The controls below
+   describe the development interface.
+
+Run a development copy on macOS
+-------------------------------
+
+From the root of a development checkout that includes the interface page,
+install `Node.js and npm <https://nodejs.org/>`__ and run:
 
 .. code-block:: bash
 
-   git clone --branch v1.8.7 --depth 1 https://github.com/btmartin721/PG-SUI.git
-   cd PG-SUI
    python3.12 -m venv .venv
    source .venv/bin/activate
    python -m pip install -e ".[gui]"
    pgsui-gui-setup
    pgsui-gui
-
-.. important::
-
-   Use the editable checkout for the v1.8.7 desktop app. The PyPI wheel
-   omits the Electron interface page (``ui/index.html``). The source
-   checkout contains that page and the JavaScript that handles its controls.
 
 Run an analysis
 ---------------

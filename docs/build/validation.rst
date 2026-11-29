@@ -30,6 +30,7 @@ Parentheses give the 95% whole-dataset percentile bootstrap interval
 .. csv-table:: Held-out macro-F1 (higher is better)
    :header-rows: 1
    :file: _static/validation_macro_f1.csv
+   :class: validation-methods
 
 :download:`Download the summarized scores as CSV <_static/validation_macro_f1.csv>`.
 
@@ -43,12 +44,15 @@ Genotype-class recovery
 -----------------------
 
 .. figure:: _static/validation_class_f1.svg
-   :alt: Across the four neural methods, REF F1 was 0.783 to 0.805, HET F1 was 0.411 to 0.425 and ALT F1 was 0.468 to 0.517.
+   :alt: Seven methods compared on REF, HET and ALT. Every method scored highest on REF and lowest on HET. Mean HET F1 ranged from 0.411 to 0.425 for the neural models, and from 0.204 to 0.373 for the external methods.
    :width: 100%
 
-   Mean F1 for each genotype class on the same 30 datasets. Each dataset
-   contributes equally after averaging over the four masking strategies.
-   Inspect the HET column when heterozygote recovery matters downstream.
+   Mean F1 for homozygous reference (REF), heterozygous (HET) and homozygous
+   alternate (ALT) calls. The four PG-SUI deep learning models and three
+   external imputers use the same 30 datasets. Each dataset contributes
+   equally after averaging its four masking strategies.
+
+:download:`Download the genotype-class scores as CSV <_static/validation_class_f1.csv>`.
 
 Comparison conditions and scope
 -------------------------------

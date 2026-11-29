@@ -63,7 +63,7 @@ value of the first metric and uses the lowest trial number to break a tie.
    * - ``tune.epochs``, ``tune.batch_size``, ``tune.patience``
      - These fields are present in the schema. The released neural loops use the training epoch, batch size and early-stopping settings. Use ``train.max_epochs``, ``train.batch_size`` and ``train.early_stop_gen`` to change them.
    * - ``tune.save_db``, ``tune.resume``
-     - Enable SQLite storage with ``save_db``. v1.8.7 generates a fresh UUID-based
+     - Enable SQLite storage with ``save_db``. v1.8.8 generates a fresh UUID-based
        database path on each invocation, so ``resume`` does not discover an earlier run's database.
 
 Artifacts and parameter reuse

@@ -34,19 +34,19 @@ three unnormalized class scores for each locus.
 
    * - Interface
      - Implementation responsibility
-   * - `Configuration <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pgsui/data_processing/containers.py>`__
+   * - `Configuration <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/pgsui/data_processing/containers.py>`__
      - Define model-specific fields in a dataclass. Reuse the shared I/O, training,
        simulation and tuning blocks. Implement the three presets and the public override interface.
-   * - `PyTorch module <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pgsui/impute/unsupervised/models/autoencoder_model.py>`__
+   * - `PyTorch module <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/pgsui/impute/unsupervised/models/autoencoder_model.py>`__
      - Define the layers and forward pass. Keep genotype reading, training, evaluation and writing outside the module.
-   * - `Imputer wrapper <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pgsui/impute/unsupervised/imputers/autoencoder.py>`__
+   * - `Imputer wrapper <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/pgsui/impute/unsupervised/imputers/autoencoder.py>`__
      - Accept SNPio data and configuration at construction. In ``fit()``, reuse the sample
        split, masks, scoring and tuning helpers. In ``transform()``, preserve observed calls
        and return decoded calls with the original sample and locus order.
-   * - `Tuning <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pgsui/impute/unsupervised/base.py>`__
+   * - `Tuning <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/pgsui/impute/unsupervised/base.py>`__
      - Define the model's trial search space and validation objective. Keep the held-out test
        data outside parameter selection. Verify that saved parameters recreate the intended model.
-   * - `Public API <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/pgsui/__init__.py>`__
+   * - `Public API <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/pgsui/__init__.py>`__
      - Export the imputer and its config. For CLI support also update
        ``MODEL_ORDER``, ``MODEL_REGISTRY``, family routing, the builder and output dispatch in
        ``pgsui/cli.py``. Update the Electron model selector for desktop support.
@@ -65,5 +65,5 @@ forward pass and a complete fit/transform before extending CLI or GUI coverage.
    PGSUI_TEST_DISABLE_PLOTS=1 python -m pytest -q tests/test_imputers_unsupervised.py
    python -m sphinx -W -b html docs/build docs/build/_build/html
 
-The `release tests <https://github.com/btmartin721/PG-SUI/tree/v1.8.7/tests>`__
+The `release tests <https://github.com/btmartin721/PG-SUI/tree/v1.8.8/tests>`__
 show fixture setup, fitted-state checks and expected output properties.

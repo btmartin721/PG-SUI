@@ -4,7 +4,7 @@ Experimental supervised imputers
 .. warning::
 
    ``ImputeRandomForest`` and ``ImputeHistGradientBoosting`` are experimental
-   Python APIs in v1.8.7. Both released wrappers read ``cfg.io.ploidy`` in
+   Python APIs in v1.8.8. Both released wrappers read ``cfg.io.ploidy`` in
    ``fit()``, but their standard supervised I/O dataclass does not define
    that field. A fit with a stock configuration can raise ``AttributeError``.
    The CLI and desktop expose the four neural models and two deterministic

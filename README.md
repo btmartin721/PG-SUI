@@ -6,9 +6,9 @@ Population Genomic Supervised and Unsupervised Imputation.
 
 ## About PG-SUI
 
-PG-SUI is a Python 3 API that uses machine learning to impute missing values from population genomic SNP data. The CLI and desktop offer four neural models and two deterministic baselines. Two experimental supervised wrappers are available through Python.
+PG-SUI is a Python 3 API that uses machine learning to impute missing values from population genomic SNP data. The CLI and experimental desktop GUI offer four neural models and two deterministic baselines. Two experimental supervised wrappers are available through Python.
 
-Start with the [imputation tutorial](https://pg-sui.readthedocs.io/en/latest/tutorial.html) or compare [validation results on 30 diploid datasets](https://pg-sui.readthedocs.io/en/latest/validation.html).
+Start with the [imputation tutorial](https://pg-sui.readthedocs.io/en/stable/tutorial.html) or compare [validation results on 30 diploid datasets](https://pg-sui.readthedocs.io/en/stable/validation.html).
 
 ## How PG-SUI works
 
@@ -104,9 +104,9 @@ docker pull btmartin721/pg-sui:latest
 docker run -it --rm btmartin721/pg-sui:latest pg-sui --help
 ```
 
-### Desktop GUI for macOS
+### Experimental desktop GUI for macOS
 
-The v1.8.7 PyPI wheel omits the Electron interface HTML. Install the tagged source in editable mode and run `pgsui-gui-setup` with Node.js and npm available. The desktop guide includes the commands and a table of GUI-to-CLI settings. [Desktop installation and usage](https://pg-sui.readthedocs.io/en/latest/gui.html)
+The GUI is in development. The v1.8.8 tag and Python distributions omit the Electron interface HTML. Use the CLI for released installations. The desktop guide documents the controls and setup for developers with a complete interface checkout. [Experimental desktop guide](https://pg-sui.readthedocs.io/en/stable/gui.html)
 
 ## Input Data
 
@@ -154,7 +154,7 @@ The ``*_imputed`` objects are NumPy arrays of IUPAC single-character codes that 
 
 ### Experimental supervised imputers
 
-`ImputeRandomForest` and `ImputeHistGradientBoosting` wrap scikit-learn’s iterative imputer. In v1.8.7, the stock supervised configuration lacks the ploidy field required by `fit()`. See the [experimental Python API guide](https://pg-sui.readthedocs.io/en/latest/supervised_imputers.html).
+`ImputeRandomForest` and `ImputeHistGradientBoosting` wrap scikit-learn’s iterative imputer. In v1.8.8, the stock supervised configuration lacks the ploidy field required by `fit()`. See the [experimental Python API guide](https://pg-sui.readthedocs.io/en/stable/supervised_imputers.html).
 
 ### Non-machine learning methods
 

@@ -4,6 +4,21 @@ An overview of changes to **PG-SUI** by release. This mirrors the Sphinx/RST cha
 
 ---
 
+## v1.8.8 - 2026-11-29
+
+### Documentation-only update to PG-SUI
+
+- Revised the installation, model, tuning, configuration and developer guides.
+  The desktop GUI and the supervised iterative imputers are labeled experimental.
+- Published the v1.8.7 validation results from 30 diploid datasets. The table
+  groups the nine methods by family. The genotype-class figure includes the
+  four neural models, LinkImpute, LEA/sNMF and Beagle.
+- **Dependency update.** PG-SUI now requires SNPio 1.7.7 or newer for genotype
+  I/O and filtering. This incorporates upstream corrections to allele counts
+  used in minor allele frequency, minor allele count and singleton filtering.
+
+---
+
 ## v1.8.7 - 2026-09-29
 
 ### Scientific correctness

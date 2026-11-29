@@ -6,7 +6,7 @@ models learn a representation shared across loci. The deterministic baselines
 show how much recovery can be explained by genotype frequencies or by always
 calling the reference state.
 
-.. list-table:: Model behavior in v1.8.7
+.. list-table:: Model behavior in v1.8.8
    :header-rows: 1
    :widths: 20 43 37
 

@@ -1,24 +1,9 @@
-# PG-SUI v1.8.7
+# PG-SUI v1.8.8 — Documentation-only update
 
-PG-SUI v1.8.7 corrects the masked-data contract for UBP and NLPCA genotype
-imputation.
+The [stable guides](https://pg-sui.readthedocs.io/en/stable/) now cover installation, model architectures, tuning, configuration through Python, YAML and the CLI, and development. The macOS desktop GUI and the supervised iterative imputers are labeled experimental.
 
-## Scientific correctness
+The [validation page](https://pg-sui.readthedocs.io/en/stable/validation.html) reports the v1.8.7 benchmark on 30 diploid datasets. It groups nine imputers by method family and compares genotype-class F1 for four neural models and three external methods under the same masking designs.
 
-- UBP and NLPCA now initialize sample embeddings from the corrupted genotype
-  matrix. PCA is fitted on training rows, with missing cells filled using
-  training-locus means, so simulated-missing truth is unavailable to the warm
-  start in all splits.
-- NLPCA now optimizes its decoder and sample embeddings against observed
-  genotypes only. Originally missing and simulated-missing cells remain masked
-  throughout training; predicted values are no longer fed back as targets.
-- Validation and test metrics continue to score only simulated-missing calls
-  with known truth. Final imputation fills naturally missing calls by projecting
-  samples against their observed genotypes.
+## Dependency update
 
-## Verification
-
-- Added focused regression coverage for masked PCA initialization in UBP and
-  NLPCA, observed-only NLPCA training targets, and end-to-end imputation.
-- Updated the NLPCA animation and method descriptions, including the displayed
-  sign of focal cross-entropy.
+The pip and Conda packages now require **SNPio 1.7.7 or newer**. This picks up upstream fixes to the allele counts used in minor allele frequency, minor allele count and singleton filtering. [SNPio v1.7.7 release notes](https://github.com/btmartin721/SNPio/releases/tag/v1.7.7)

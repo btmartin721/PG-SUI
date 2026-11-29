@@ -92,7 +92,7 @@ for example, ``VAEConfig.from_preset("fast")``.
   ``plot.show`` controls interactive display and some optional plots.
 * **Neural architecture.** ``model.latent_dim`` sets embedding width. The hidden
   layers use the selected activation, dropout, schedule and scaling factor.
-  NLPCA and UBP use a training-only PCA warm start in v1.8.7.
+  NLPCA and UBP use a training-only PCA warm start in v1.8.8.
 * **Training.** ``train.validation_split`` is the *combined* validation/test
   fraction for neural and deterministic methods. ``min_epochs`` and
   ``early_stop_gen`` set the earliest stopping epoch and patience.

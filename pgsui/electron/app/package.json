@@ -1,7 +1,7 @@
 {
   "name": "pgsui-gui",
   "version": "1.0.0",
-  "description": "PG-SUI GUI wrapper for the Python CLI",
+  "description": "Experimental PG-SUI desktop GUI for the Python CLI",
   "author": { "name": "Bradley T. Martin", "email": "evobio721@gmail.com" },
   "homepage": "https://github.com/btmartin721/PG-SUI",
   "main": "main.js",

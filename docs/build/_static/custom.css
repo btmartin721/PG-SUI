@@ -41,6 +41,11 @@
 .rst-content .wy-table-responsive table td,
 .rst-content .wy-table-responsive table th { white-space: normal; vertical-align: top; }
 .rst-content .wy-table-responsive td p { margin-bottom: 0; }
+/* Start the deep learning and external groups after the two baselines and four neural models. */
+.rst-content table.validation-methods tbody tr:nth-child(3) td,
+.rst-content table.validation-methods tbody tr:nth-child(7) td {
+    border-top: 2px solid var(--plum);
+}
 .rst-content code.literal { color: #632e68; overflow-wrap: anywhere; }
 .rst-content .figure img { max-width: 100%; height: auto; }
 @media (max-width: 768px) {

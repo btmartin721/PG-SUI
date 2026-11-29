@@ -24,19 +24,19 @@ Project information
    * - Resource
      - Details
    * - Software
-     - `PG-SUI v1.8.7 <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.7>`__,
-       released 29 September 2026. This guide was reviewed on 29 November 2026.
+     - `PG-SUI v1.8.8 <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.8>`__,
+       released 29 November 2026. See :doc:`changelog` for the documentation update and SNPio requirement.
    * - Authors
      - Bradley T. Martin (`GitHub <https://github.com/btmartin721>`__,
        `ORCID <https://orcid.org/0000-0002-3014-4692>`__) and Tyler K. Chafin
        (`GitHub <https://github.com/tkchafin>`__,
        `ORCID <https://orcid.org/0000-0001-8687-5905>`__).
    * - License and support
-     - `GNU GPL v3 <https://github.com/btmartin721/PG-SUI/blob/v1.8.7/LICENSE>`__,
+     - `GNU GPL v3 <https://github.com/btmartin721/PG-SUI/blob/v1.8.8/LICENSE>`__,
        `source code <https://github.com/btmartin721/PG-SUI>`__ and
        `issue tracker <https://github.com/btmartin721/PG-SUI/issues>`__.
    * - Distributions
-     - `PyPI <https://pypi.org/project/pg-sui/1.8.7/>`__,
+     - `PyPI <https://pypi.org/project/pg-sui/1.8.8/>`__,
        `Conda <https://anaconda.org/btmartin721/pg-sui>`__ and
        `Docker Hub <https://hub.docker.com/r/btmartin721/pg-sui>`__. See :doc:`install` for platforms.
    * - Downloads
@@ -52,8 +52,8 @@ Citing PG-SUI and the methods
 -----------------------------
 
 For a software citation, use **Martin, B. T. and Chafin, T. K. (2026).
-PG-SUI, version 1.8.7** and link the
-`archived release on GitHub <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.7>`__.
+PG-SUI, version 1.8.8** and link the
+`archived release on GitHub <https://github.com/btmartin721/PG-SUI/releases/tag/v1.8.8>`__.
 Report the imputer, settings, mask strategy, seed and software versions used in
 your analysis. The following sources describe the underlying methods.
 
