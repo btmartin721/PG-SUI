@@ -149,10 +149,10 @@ jobs:
 
       - name: Publish to Anaconda
         env:
-          UPLOAD_TOKEN: ${{ secrets.PGSUI_CONDA_KEY || secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
+          BINSTAR_API_TOKEN: ${{ secrets.PGSUI_CONDA_KEY || secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "${UPLOAD_TOKEN:-}" ]]; then
+          if [[ -z "${BINSTAR_API_TOKEN:-}" ]]; then
             echo "Configure the PGSUI_CONDA_KEY repository secret with an Anaconda.org upload token."
             exit 1
           fi
@@ -162,4 +162,4 @@ jobs:
             exit 1
           fi
           # macOS bash (3.2) lacks mapfile/readarray, so rely on word splitting
-          anaconda -t "$UPLOAD_TOKEN" upload --label main --user btmartin721 $files
+          anaconda upload --label main --user btmartin721 $files
