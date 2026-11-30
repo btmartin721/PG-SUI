@@ -101,8 +101,6 @@ jobs:
         shell: bash -l {0}
     env:
       MPLCONFIGDIR: /tmp/mpl
-      # Resolve token from common secret names to avoid misconfiguration
-      UPLOAD_TOKEN: ${{ secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
       CONDA_SUBDIR: ${{ matrix.subdir }}
     steps:
       - name: Checkout
@@ -149,18 +147,15 @@ jobs:
             conda/dist/**/*.tar.bz2
             conda/dist/**/*.conda
 
-      - name: Verify upload token
+      - name: Publish to Anaconda
+        env:
+          UPLOAD_TOKEN: ${{ secrets.PGSUI_CONDA_KEY || secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${UPLOAD_TOKEN:-}" ]]; then
-            echo "No Anaconda token available. Set one of the secrets: PGSUI_UPLOAD_TOKEN, CONDA_UPLOAD_TOKEN, ANACONDA_API_TOKEN, ANACONDA_TOKEN, or ANACONDA_UPLOAD_TOKEN."
+            echo "Configure the PGSUI_CONDA_KEY repository secret with an Anaconda.org upload token."
             exit 1
           fi
-          echo "::add-mask::${UPLOAD_TOKEN}"
-
-      - name: Publish to Anaconda
-        run: |
-          set -euo pipefail
           files=$(find conda/dist -type f \( -name '*.tar.bz2' -o -name '*.conda' \))
           if [[ -z "${files}" ]]; then
             echo "No conda artifacts found to upload."
