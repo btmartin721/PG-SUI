@@ -1,0 +1,54 @@
+name: Publish tested v1.8.8 Conda packages
+on:
+  push:
+    branches:
+      - codex/conda-v1.8.8-upload
+
+permissions:
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages built from tag v1.8.8
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46324628473
+          pattern: conda-packages-*
+          merge-multiple: true
+          path: packages
+
+      - name: Verify the four tested package files
+        working-directory: packages
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/pgsui-conda.sha256" <<'CHECKSUMS'
+          f1e91ccf7f84a20709e0244e1a3da290ab57501166ec99ff00fe2fa13e0b455e  linux-64/pg-sui-1.8.8-py311ha341337_0.conda
+          a279c93477da471faaa66d8d9fe95ea8458a5df8f2cc8cb7160b45f523249379  linux-64/pg-sui-1.8.8-py312ha341337_0.conda
+          3897f306c9204ba92fd2292575832dcca5190308c4921c9574c604547b8f98ba  osx-arm64/pg-sui-1.8.8-py311had5f074_0.conda
+          a1596fee130fa27c95e2c45c7d73fb51cf14a2e111206b423199bccc65591e90  osx-arm64/pg-sui-1.8.8-py312had5f074_0.conda
+          CHECKSUMS
+          sha256sum --check "$RUNNER_TEMP/pgsui-conda.sha256"
+
+      - name: Set up the release upload client
+        uses: mamba-org/setup-micromamba@v1
+        with:
+          environment-name: conda-upload
+          create-args: >-
+            python=3.11
+            anaconda-client=1.16.0
+            -c conda-forge
+          init-shell: bash
+
+      - name: Upload verified files to the main channel
+        shell: bash -l {0}
+        working-directory: packages
+        env:
+          UPLOAD_TOKEN: ${{ secrets.PGSUI_CONDA_KEY }}
+        run: |
+          set -euo pipefail
+          : "${UPLOAD_TOKEN:?Configure PGSUI_CONDA_KEY for this repository}"
+          mapfile -t packages < <(awk '{print $2}' "$RUNNER_TEMP/pgsui-conda.sha256")
+          anaconda -t "$UPLOAD_TOKEN" upload --skip-existing --label main --user btmartin721 "${packages[@]}"
