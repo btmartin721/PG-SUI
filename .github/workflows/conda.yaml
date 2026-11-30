@@ -149,11 +149,11 @@ jobs:
 
       - name: Publish to Anaconda
         env:
-          BINSTAR_API_TOKEN: ${{ secrets.PGSUI_CONDA_KEY || secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
+          BINSTAR_API_TOKEN: ${{ secrets.PGSUI_CONDA_KEY_2026_2027 || secrets.PGSUI_UPLOAD_TOKEN || secrets.CONDA_UPLOAD_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${BINSTAR_API_TOKEN:-}" ]]; then
-            echo "Configure the PGSUI_CONDA_KEY repository secret with an Anaconda.org upload token."
+            echo "Configure the PGSUI_CONDA_KEY_2026_2027 repository secret with an Anaconda.org upload token."
             exit 1
           fi
           files=$(find conda/dist -type f \( -name '*.tar.bz2' -o -name '*.conda' \))
